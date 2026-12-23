@@ -2,7 +2,7 @@
 
 A personal Android app that scans the whole device storage, summarises what's using space, and compresses media to free it up. Fully offline, single user, sideloaded (not on the Play Store).
 
-Status: **M1 and M2 built** (scan, dashboard, saved scan, largest files, biggest folders, old downloads, direct delete). Tested on an Android 7 emulator; not yet tested on Android 11+ or in dark mode. Duplicates (M3) and compression (M4+) are next.
+Status: **M1 and M2 built** (scan, dashboard, saved scan, largest files, biggest folders, old downloads, direct delete). In-app light/dark theme switch added. Tested on an Android 7 emulator (light and dark); not yet tested on Android 11+. Duplicates (M3) and compression (M4+) are next.
 
 ---
 
@@ -60,7 +60,7 @@ No network permission in the manifest.
 
 ### Colour theme
 
-Built from four base colours: **cream/ivory `#EFE3C6`**, **pearl white `#E9E6E1`**, **antique gold `#A8894A`**, **charcoal brown `#3A322D`**. A few shades are derived from them where the originals don't meet contrast on their own. Light and dark schemes, following the system setting. Material You dynamic colour is **off** so the theme always applies. All colours live in a Material 3 `ColorScheme` (no raw hex in components).
+Built from four base colours: **cream/ivory `#EFE3C6`**, **pearl white `#E9E6E1`**, **antique gold `#A8894A`**, **charcoal brown `#3A322D`**. A few shades are derived from them where the originals don't meet contrast on their own. Light and dark schemes. A theme button in the dashboard's top bar picks **Follow system / Light / Dark** (saved; default Follow system), and the status/navigation bar icons switch with it. Material You dynamic colour is **off** so the theme always applies. All colours live in a Material 3 `ColorScheme` (no raw hex in components).
 
 Contrast rule: text ≥ 4.5:1, icons/chart segments/UI outlines ≥ 3:1 (WCAG AA). Ratios below were measured.
 

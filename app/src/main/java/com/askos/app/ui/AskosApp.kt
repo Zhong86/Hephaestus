@@ -35,6 +35,7 @@ fun AskosApp(viewModel: MainViewModel = viewModel()) {
 
     val result by viewModel.result.collectAsStateWithLifecycle()
     val scanState by viewModel.scanState.collectAsStateWithLifecycle()
+    val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
     val route = viewModel.backStack.last()
 
     BackHandler(enabled = viewModel.backStack.size > 1) { viewModel.back() }
@@ -53,6 +54,8 @@ fun AskosApp(viewModel: MainViewModel = viewModel()) {
                 oldDownloadsCount = oldDownloads.size,
                 oldDownloadsBytes = oldDownloads.sumOf { it.size },
                 oldDownloadDays = MainViewModel.OLD_DOWNLOAD_DAYS,
+                themeMode = themeMode,
+                onThemeModeChange = viewModel::setThemeMode,
                 onScan = viewModel::scan,
                 onCancelScan = viewModel::cancelScan,
                 onOpenCategory = { viewModel.navigate(Route.Category(it)) },

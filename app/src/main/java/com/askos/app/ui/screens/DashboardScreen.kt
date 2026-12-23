@@ -52,7 +52,9 @@ import com.askos.app.data.CategoryTotal
 import com.askos.app.data.FileCategory
 import com.askos.app.data.ScanProgress
 import com.askos.app.data.ScanResult
+import com.askos.app.data.ThemeMode
 import com.askos.app.data.VolumeInfo
+import com.askos.app.ui.components.ThemeMenuButton
 import com.askos.app.ui.components.BarSegment
 import com.askos.app.ui.components.CategoryIcon
 import com.askos.app.ui.components.StorageBar
@@ -69,6 +71,8 @@ fun DashboardScreen(
     oldDownloadsCount: Int,
     oldDownloadsBytes: Long,
     oldDownloadDays: Long,
+    themeMode: ThemeMode,
+    onThemeModeChange: (ThemeMode) -> Unit,
     onScan: () -> Unit,
     onCancelScan: () -> Unit,
     onOpenCategory: (FileCategory) -> Unit,
@@ -91,6 +95,7 @@ fun DashboardScreen(
                         }
                     }
                 },
+                actions = { ThemeMenuButton(themeMode, onThemeModeChange) },
             )
         },
         floatingActionButton = {
