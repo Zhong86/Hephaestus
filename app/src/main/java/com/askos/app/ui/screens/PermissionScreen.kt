@@ -60,7 +60,7 @@ fun PermissionScreen(onGranted: () -> Unit) {
             Icon(
                 Icons.Outlined.FolderOpen,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
+                tint = MaterialTheme.colorScheme.tertiary,
                 modifier = Modifier.size(64.dp),
             )
             Spacer(Modifier.height(24.dp))

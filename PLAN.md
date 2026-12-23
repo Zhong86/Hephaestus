@@ -2,7 +2,7 @@
 
 A personal Android app that scans the whole device storage, summarises what's using space, and compresses media to free it up. Fully offline, single user, sideloaded (not on the Play Store).
 
-Status: **M1 and M2 built** (scan, dashboard, saved scan, largest files, biggest folders, old downloads, direct delete). In-app light/dark theme switch added. Tested on an Android 7 emulator (light and dark); not yet tested on Android 11+. Duplicates (M3) and compression (M4+) are next.
+Status: **M1 and M2 built** (scan, dashboard, saved scan, largest files, biggest folders, old downloads, direct delete). New palette from the knight reference art, with an in-app light/dark switch. Tested on an Android 7 emulator (light and dark); not yet tested on Android 11+. Duplicates (M3) and compression (M4+) are next.
 
 ---
 
@@ -60,54 +60,59 @@ No network permission in the manifest.
 
 ### Colour theme
 
-Built from four base colours: **cream/ivory `#EFE3C6`**, **pearl white `#E9E6E1`**, **antique gold `#A8894A`**, **charcoal brown `#3A322D`**. A few shades are derived from them where the originals don't meet contrast on their own. Light and dark schemes. A theme button in the dashboard's top bar picks **Follow system / Light / Dark** (saved; default Follow system), and the status/navigation bar icons switch with it. Material You dynamic colour is **off** so the theme always applies. All colours live in a Material 3 `ColorScheme` (no raw hex in components).
+Sampled from a reference illustration (white-and-gold armoured knight): **porcelain `#F3EEE8`**, **armour white `#FFFDF9`**, **radiant gold `#F7E39B`**, **champagne `#D5B87F`**, **brass `#8A6D33`**, **dark bronze `#4C3F35`**, **silver `#ADA2A2`**, and the near-black of the gauntlets **`#161312`**. (Replaces the earlier cream/antique-gold/charcoal palette.)
+
+Light and dark schemes. A theme button in the dashboard's top bar picks **Follow system / Light / Dark** (saved; default Follow system), and the status/navigation bar icons switch with it. Material You dynamic colour is **off** so the theme always applies. All colours live in a Material 3 `ColorScheme` (no raw hex in components).
 
 Contrast rule: text ≥ 4.5:1, icons/chart segments/UI outlines ≥ 3:1 (WCAG AA). Ratios below were measured.
 
-**Key constraint:** antique gold `#A8894A` is only **2.6:1** on cream/pearl, so in light mode it can't be used for text or thin icons. Light mode uses a deepened gold `#7A6230` for anything readable; the original gold is used as a fill (with dark text on it) and as the dark-mode accent.
+Character: light mode is bright porcelain with white cards (thin ivory border), **dark bronze buttons with radiant-gold text** like the spear, and brass for icons and highlights. Dark mode is gauntlet black with gold buttons and porcelain text.
 
 **Light scheme**
 
 | Role | Colour | Used for | Contrast |
 |---|---|---|---|
-| background | pearl `#E9E6E1` | screen background | — |
-| surface / surfaceContainer | cream `#EFE3C6` | cards, sheets, storage bar track | — |
-| onBackground / onSurface | charcoal `#3A322D` | main text, icons | 10.1:1 on pearl, 9.8:1 on cream |
-| onSurfaceVariant | `#6B6058` (derived) | secondary text (sizes, dates) | 4.9:1 |
-| primary | deep gold `#7A6230` (derived) | buttons, selected state, links | 4.7:1 on pearl |
-| onPrimary | `#FFFFFF` | text on buttons | 5.8:1 |
-| primaryContainer | antique gold `#A8894A` | highlighted chips, "space saved" badge, progress fill | — |
-| onPrimaryContainer | `#1E1916` (derived) | text on gold fills | 5.3:1 |
-| error | `#B3261E` | delete buttons, warnings | 5.3:1 |
+| background / surface | porcelain `#F3EEE8` | screen background, top bars | — |
+| surfaceContainer | armour white `#FFFDF9` | cards | — |
+| outlineVariant | `#E5DCC7` | card border | — |
+| surfaceVariant | ivory `#ECE4D6` | storage bar track, "Free" | — |
+| onSurface | ink `#2B2420` | main text | 13.2:1 on bg, 15.0:1 on cards |
+| onSurfaceVariant | umber `#6E6056` | secondary text | 5.3:1 on bg, 6.0:1 on cards |
+| primary | dark bronze `#4C3F35` | buttons, checkboxes | 8.8:1 on bg |
+| onPrimary | radiant gold `#F7E39B` | text on buttons | 7.9:1 |
+| tertiary | brass `#8A6D33` | icons, "X GB free", accents | 4.8:1 on cards |
+| primaryContainer | champagne `#D5B87F` | progress fills | text on it 8.0:1 |
+| error | `#B3261E` | delete | 6.4:1 |
 
 **Dark scheme**
 
 | Role | Colour | Used for | Contrast |
 |---|---|---|---|
-| background | `#231E1B` (deepened charcoal) | screen background | — |
-| surface / surfaceContainer | charcoal `#3A322D` | cards, sheets | — |
-| onBackground / onSurface | cream `#EFE3C6` | main text | 12.9:1 on bg, 9.8:1 on cards |
-| onSurfaceVariant | `#B5ABA0` (derived) | secondary text | 7.3:1 |
-| primary | light gold `#C9A96A` (derived) | buttons, selected state | 7.4:1 on bg, 5.6:1 on cards |
-| onPrimary | `#2B2420` | text on buttons | 6.8:1 |
-| primaryContainer | antique gold `#A8894A` | chips, badges, progress fill | 5.0:1 on bg |
-| onPrimaryContainer | `#1E1916` | text on gold fills | 5.3:1 |
-| error | `#FFB4AB` | delete, warnings | 9.7:1 |
+| background / surface | gauntlet `#161312` | screen background | — |
+| surfaceContainer | `#221D1A` | cards | — |
+| surfaceVariant | `#110E0D` | storage bar track, "Free" | — |
+| onSurface | porcelain `#F3EEE8` | main text | 16.0:1 on bg, 14.5:1 on cards |
+| onSurfaceVariant | silver `#ADA2A2` | secondary text | 6.7:1 |
+| primary | gold `#E9CB86` | buttons, checkboxes | 11.8:1 on bg |
+| onPrimary | `#221810` | text on buttons | 11.1:1 |
+| tertiary | champagne `#D5B87F` | icons, accents | 8.7:1 |
+| error | `#FFB4AB` | delete | 9.8:1 |
 
-**Category colours** (storage breakdown bar, file-type icons). A warm, earthy family drawn from the base palette. Each mode has its own variant so every colour stays ≥ 3:1 against that mode's background.
+**Category colours** (storage bar, file-type icons): gold, rose-bronze, olive, silver, bronze, mauve and pewter. Each mode has its own variant so every colour stays ≥ 3:1 against the cards.
 
 | Category | Light | Dark |
 |---|---|---|
-| Videos | `#8C7038` gold | `#C9A96A` |
-| Images | `#B5603A` terracotta | `#D98A66` |
-| Audio | `#7D7A3A` olive | `#B3AF6A` |
-| Documents | `#6B6058` taupe | `#A8998C` |
-| Archives | `#8A5A44` clay | `#C4977E` |
-| APKs | `#7A4E5A` mulberry | `#C08A9A` |
-| Other | `#857F77` stone | `#8E8880` |
-| Free space | cream track (light) / charcoal track (dark) | |
+| Videos | `#8A6D33` brass | `#E9CB86` |
+| Images | `#A0604E` rose bronze | `#E0A08C` |
+| Audio | `#6F7340` olive | `#C5C98A` |
+| Documents | `#7A7177` silver | `#B9B0B6` |
+| Archives | `#8C5E3C` bronze | `#D2A37E` |
+| APKs | `#7E5F78` mauve | `#C9A3C0` |
+| Other | `#8E8782` pewter | `#8E8782` |
 
-Because the category colours are all warm and fairly close, **colour is never the only cue**: every segment has a label and size in the legend, each category has its own icon, and segments are separated by a 2 dp gap in the background colour.
+Because the category colours are fairly close, **colour is never the only cue**: every segment has a label and size in the legend, each category has its own icon, and segments are separated by a 2 dp gap.
+
+The launcher icon is gold, champagne and silver bars on an ink background.
 
 ---
 

@@ -49,7 +49,7 @@ fun ThemeMenuButton(mode: ThemeMode, onChange: (ThemeMode) -> Unit) {
                             Icon(
                                 Icons.Outlined.Check,
                                 contentDescription = "Selected",
-                                tint = MaterialTheme.colorScheme.primary,
+                                tint = MaterialTheme.colorScheme.tertiary,
                             )
                         }
                     },

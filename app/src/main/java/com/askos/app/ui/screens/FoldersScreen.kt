@@ -91,7 +91,7 @@ private fun FolderRow(folder: FolderEntry, label: String, largest: Long, onClick
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Icon(Icons.Outlined.Folder, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+        Icon(Icons.Outlined.Folder, contentDescription = null, tint = MaterialTheme.colorScheme.tertiary)
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
@@ -108,7 +108,7 @@ private fun FolderRow(folder: FolderEntry, label: String, largest: Long, onClick
                 progress = { if (largest > 0) folder.size.toFloat() / largest else 0f },
                 modifier = Modifier.fillMaxWidth(),
                 color = MaterialTheme.colorScheme.primaryContainer,
-                trackColor = MaterialTheme.colorScheme.surfaceContainer,
+                trackColor = MaterialTheme.colorScheme.surfaceVariant,
                 drawStopIndicator = {},
             )
             Spacer(Modifier.height(4.dp))

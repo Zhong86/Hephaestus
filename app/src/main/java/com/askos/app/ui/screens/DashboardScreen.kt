@@ -1,5 +1,6 @@
 package com.askos.app.ui.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -143,6 +144,7 @@ private fun SectionCard(modifier: Modifier = Modifier, content: @Composable () -
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) { content() }
 }
 
@@ -158,7 +160,7 @@ private fun VolumeCard(result: ScanResult, volume: VolumeInfo, onOpenCategory: (
     SectionCard {
         Column(Modifier.padding(20.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Outlined.Storage, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                Icon(Icons.Outlined.Storage, contentDescription = null, tint = MaterialTheme.colorScheme.tertiary)
                 Spacer(Modifier.width(8.dp))
                 Text(volume.label, style = MaterialTheme.typography.titleMedium)
             }
@@ -180,7 +182,7 @@ private fun VolumeCard(result: ScanResult, volume: VolumeInfo, onOpenCategory: (
             Text(
                 "${formatSize(volume.freeBytes)} free",
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.primary,
+                color = MaterialTheme.colorScheme.tertiary,
                 fontWeight = FontWeight.Medium,
             )
             Spacer(Modifier.height(16.dp))
@@ -188,7 +190,7 @@ private fun VolumeCard(result: ScanResult, volume: VolumeInfo, onOpenCategory: (
                 segments = totals.map { BarSegment(it.bytes, categoryColors[it.category]) } +
                     BarSegment(unscanned, systemColor),
                 totalBytes = volume.totalBytes,
-                trackColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+                trackColor = categoryColors.freeSpace,
             )
             Spacer(Modifier.height(12.dp))
             totals.forEach { total -> CategoryLegendRow(total) { onOpenCategory(total.category) } }
@@ -201,7 +203,7 @@ private fun VolumeCard(result: ScanResult, volume: VolumeInfo, onOpenCategory: (
                 )
             }
             LegendRow(
-                swatch = MaterialTheme.colorScheme.surfaceContainerLowest,
+                swatch = categoryColors.freeSpace,
                 title = "Free",
                 detail = null,
                 bytes = volume.freeBytes,
@@ -321,7 +323,7 @@ private fun InsightRow(icon: ImageVector, title: String, detail: String, onClick
             .padding(horizontal = 20.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.tertiary)
         Spacer(Modifier.width(16.dp))
         Column(Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.titleSmall)
@@ -351,7 +353,7 @@ private fun EmptyState(onScan: () -> Unit, modifier: Modifier = Modifier) {
         Icon(
             Icons.Outlined.Storage,
             contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary,
+            tint = MaterialTheme.colorScheme.tertiary,
             modifier = Modifier.size(64.dp),
         )
         Spacer(Modifier.height(20.dp))
@@ -379,7 +381,7 @@ private fun ScanningState(progress: ScanProgress, onCancel: () -> Unit, modifier
         LinearProgressIndicator(
             modifier = Modifier.fillMaxWidth(),
             color = MaterialTheme.colorScheme.primaryContainer,
-            trackColor = MaterialTheme.colorScheme.surfaceContainer,
+            trackColor = MaterialTheme.colorScheme.surfaceVariant,
         )
         Spacer(Modifier.height(16.dp))
         Text(
