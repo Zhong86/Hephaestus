@@ -38,17 +38,17 @@ jobs:
           export VERSION_NAME="${GITHUB_REF_NAME#v}"
           chmod +x gradlew
           ./gradlew assembleRelease --no-daemon
-          mv app/build/outputs/apk/release/app-release.apk "Askos-$GITHUB_REF_NAME.apk"
+          mv app/build/outputs/apk/release/app-release.apk "Hephaestus-$GITHUB_REF_NAME.apk"
 
       - name: Check the APK is signed with the release key
         run: |
           apksigner="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner"
-          "$apksigner" verify --print-certs "Askos-$GITHUB_REF_NAME.apk" | grep -i "SHA-256"
+          "$apksigner" verify --print-certs "Hephaestus-$GITHUB_REF_NAME.apk" | grep -i "SHA-256"
 
       - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" "Askos-$GITHUB_REF_NAME.apk" --title "Askos $GITHUB_REF_NAME" --generate-notes
+        run: gh release create "$GITHUB_REF_NAME" "Hephaestus-$GITHUB_REF_NAME.apk" --title "Hephaestus $GITHUB_REF_NAME" --generate-notes
 
       - name: Remove signing key
         if: always()

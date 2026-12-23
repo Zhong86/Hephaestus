@@ -16,23 +16,23 @@ val releaseSigning: Properties? =
             setProperty("keyAlias", System.getenv("RELEASE_KEY_ALIAS"))
             setProperty("keyPassword", System.getenv("RELEASE_KEY_PASSWORD"))
         }
-    } ?: File(System.getProperty("user.home"), ".android/askos-release/keystore.properties")
+    } ?: File(System.getProperty("user.home"), ".android/hephaestus-release/keystore.properties")
         .takeIf { it.exists() }
         ?.let { file -> Properties().apply { file.inputStream().use { load(it) } } }
 
 // Release versions come from the git tag (vMAJOR.MINOR.PATCH) in CI.
-val appVersionName: String = System.getenv("VERSION_NAME") ?: "0.4.0"
+val appVersionName: String = System.getenv("VERSION_NAME") ?: "0.4.1"
 val appVersionCode: Int = appVersionName.split('.').map { it.toInt() }
     .let { (major, minor, patch) -> major * 10_000 + minor * 100 + patch }
 
 android {
-    namespace = "com.askos.app"
+    namespace = "com.hephaestus.app"
     compileSdk {
         version = release(37)
     }
 
     defaultConfig {
-        applicationId = "com.askos.app"
+        applicationId = "com.hephaestus.app"
         minSdk = 24
         targetSdk = 37
         versionCode = appVersionCode

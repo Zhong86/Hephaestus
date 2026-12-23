@@ -1,4 +1,4 @@
-# Askos — Plan
+# Hephaestus — Plan
 
 A personal Android app that scans the whole device storage, summarises what's using space, and compresses media to free it up. Fully offline, single user, sideloaded (not on the Play Store).
 
@@ -190,7 +190,7 @@ Exact numbers are a starting point and will be tuned on real files.
 - Opaque images → JPEG (WebP stays WebP). Transparent PNGs stay PNG and are only shrunk by resizing, so they're skipped under Light.
 - A file is skipped as "Already small" unless the estimate is at least 10% smaller.
 - Start from any file list: select files → **Compress** icon in the selection bar.
-- Copies go to a hidden `<volume>/.askos/pending/` folder (with `.nomedia`, excluded from scans), on the same storage as the originals so replacing is a fast rename.
+- Copies go to a hidden `<volume>/.hephaestus/pending/` folder (with `.nomedia`, excluded from scans), on the same storage as the originals so replacing is a fast rename.
 - Review: per-file keep toggle, Keep all / Keep none, tap a file to compare (Fit, or Zoom = same centre crop of both at full resolution). Copies that came out larger start un-kept. **Replace N** asks for confirmation; **Discard all** leaves every original untouched.
 - Replacing moves the copy in under a temporary name first, then deletes the original, then renames — the original is only removed once its replacement is in place.
 - Stop keeps finished copies for review and drops the rest. A batch waiting for review survives the app being closed (dashboard banner). Only one batch at a time.
@@ -198,7 +198,7 @@ Exact numbers are a starting point and will be tuned on real files.
 
 ### Flow
 1. **Select** files (from any list, or a category browser) → choose preset → see estimate → **Start**.
-2. **Compress** in a foreground service, one file at a time (video encoding is heavy). Copies are written to a staging folder (`Askos/.pending/`). Progress notification + in-app progress, cancellable.
+2. **Compress** in a foreground service, one file at a time (video encoding is heavy). Copies are written to a staging folder (`Hephaestus/.pending/`). Progress notification + in-app progress, cancellable.
 3. **Metadata:**
    - Images: copy EXIF tags from the original with `ExifInterface` (date, GPS, camera, orientation).
    - Videos: Transformer keeps rotation; creation time and location are re-applied where the container allows.

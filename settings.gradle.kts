@@ -13,5 +13,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "Askos"
+rootProject.name = "Hephaestus"
 include(":app")
