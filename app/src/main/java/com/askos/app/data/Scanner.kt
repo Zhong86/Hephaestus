@@ -6,7 +6,21 @@ import java.nio.file.Files
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 
-data class ScanProgress(val filesFound: Int, val currentFolder: String)
+data class ScanProgress(
+    val filesFound: Int,
+    val currentFolder: String,
+    val phase: Phase = Phase.FINDING_FILES,
+    val doneBytes: Long = 0,
+    val totalBytes: Long = 0,
+) {
+    enum class Phase { FINDING_FILES, CHECKING_DUPLICATES }
+
+    companion object {
+        fun hashing(filesFound: Int, doneBytes: Long, totalBytes: Long, path: String) = ScanProgress(
+            filesFound, path.substringBeforeLast('/'), Phase.CHECKING_DUPLICATES, doneBytes, totalBytes,
+        )
+    }
+}
 
 /** Walks every volume and collects all regular files. Call from a background dispatcher. */
 class Scanner(private val onProgress: (ScanProgress) -> Unit) {

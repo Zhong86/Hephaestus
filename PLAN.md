@@ -2,7 +2,7 @@
 
 A personal Android app that scans the whole device storage, summarises what's using space, and compresses media to free it up. Fully offline, single user, sideloaded (not on the Play Store).
 
-Status: **M1 and M2 built** (scan, dashboard, saved scan, largest files, biggest folders, old downloads, direct delete). New palette from the knight reference art, with an in-app light/dark switch. Tested on an Android 7 emulator (light and dark); not yet tested on Android 11+. Duplicates (M3) and compression (M4+) are next.
+Status: **M1–M3 built** (scan, dashboard, saved scan, largest files, biggest folders, old downloads, duplicates, direct delete), plus the knight-art palette with an in-app light/dark switch. Tested on an Android 7 emulator; not yet tested on Android 11+. Compression (M4+) is next.
 
 ---
 
@@ -138,7 +138,7 @@ Known limit: `Android/data` and `Android/obb` are unreadable on Android 11+ even
 2. **Walk** the file tree with `java.io.File` (fast, works with All files access and legacy permissions). Runs on `Dispatchers.IO` with live progress (files counted, current folder) and a Cancel button.
 3. **Categorise** each file by extension → MIME type → category.
 4. **Folder sizes** computed bottom-up during the walk.
-5. **Save** results to `last_scan.bin` in app storage; folder sizes are rebuilt from the file list on load. (M3: files whose `path + size + modified time` are unchanged will reuse their stored hash, so rescans are faster.)
+5. **Save** results to `last_scan.bin` in app storage; folder sizes are rebuilt from the file list on load. Duplicate hashes are saved too; files whose `path + size + modified time` are unchanged reuse their stored hash, so rescans are faster.
 
 ### Duplicates
 Cheap-to-expensive filtering so most files are never fully read:
@@ -146,7 +146,7 @@ Cheap-to-expensive filtering so most files are never fully read:
 2. Within each group, hash the first + last 64 KB.
 3. Full SHA-256 only for files that still match.
 
-Duplicate screen shows groups; "keep newest / keep oldest / pick manually" then delete the rest.
+Duplicate screen shows groups (most space freed first) with each copy's folder. The ⋮ menu selects "all but the newest" or "all but the oldest" copy in every group; "Select all" does the same as keep-newest. Deleting is refused if any group has every copy selected. Hashing runs as a second scan phase ("Checking for duplicates…") with real progress, and hashes are saved with the scan so rescans only re-read new or changed files. Minimum size 100 KB (setting comes in M7).
 
 ### Old downloads
 Files under `Download/` (recursively) with **modified date older than 90 days**.

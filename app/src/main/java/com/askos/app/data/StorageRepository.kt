@@ -38,7 +38,9 @@ class StorageRepository(context: Context) {
             _scanState.value = ScanState.Scanning(ScanProgress(0, ""))
             try {
                 val volumes = Volumes.list(appContext)
-                val files = Scanner { _scanState.value = ScanState.Scanning(it) }.scan(volumes)
+                val report: (ScanProgress) -> Unit = { _scanState.value = ScanState.Scanning(it) }
+                val found = Scanner(report).scan(volumes)
+                val files = Deduper(report).hash(found, previous = _result.value)
                 val result = ScanResult(System.currentTimeMillis(), volumes, files)
                 store.save(result)
                 _result.value = result

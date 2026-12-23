@@ -5,9 +5,21 @@ class FileEntry(
     val size: Long,
     val modified: Long,
     val category: FileCategory,
+    /** SHA-256 of the first and last 64 KB; only set for files that share their size with another. */
+    val partialHash: String? = null,
+    /** SHA-256 of the whole file; only set when the partial hash also matched another file. */
+    val fullHash: String? = null,
 ) {
     val name: String get() = path.substringAfterLast('/')
     val parent: String get() = path.substringBeforeLast('/')
+
+    fun withHashes(partial: String?, full: String?) = FileEntry(path, size, modified, category, partial, full)
+}
+
+/** Files with identical content, oldest first. */
+class DuplicateGroup(val hash: String, val size: Long, val files: List<FileEntry>) {
+    /** Space freed by keeping just one copy. */
+    val extraBytes: Long get() = size * (files.size - 1)
 }
 
 class FolderEntry(val path: String, val size: Long, val fileCount: Int) {
@@ -36,6 +48,15 @@ class ScanResult(
     val folders: Map<String, FolderEntry> by lazy { buildFolders() }
 
     val largestFiles: List<FileEntry> by lazy { files.sortedByDescending { it.size }.take(LARGEST_LIMIT) }
+
+    /** Groups of identical files, the ones freeing the most space first. */
+    val duplicateGroups: List<DuplicateGroup> by lazy {
+        files.filter { it.fullHash != null }
+            .groupBy { it.size to it.fullHash!! }
+            .filterValues { it.size > 1 }
+            .map { (key, list) -> DuplicateGroup(key.second, key.first, list.sortedBy { it.modified }) }
+            .sortedByDescending { it.extraBytes }
+    }
 
     fun volumeOf(path: String): VolumeInfo? =
         volumes.firstOrNull { path == it.path || path.startsWith(it.path + "/") }

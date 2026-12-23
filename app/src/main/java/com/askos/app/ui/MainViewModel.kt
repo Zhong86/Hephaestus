@@ -19,6 +19,7 @@ sealed interface Route {
     data object Dashboard : Route
     data object LargestFiles : Route
     data object OldDownloads : Route
+    data object Duplicates : Route
     data class Category(val category: FileCategory) : Route
     /** [path] null lists the storage volumes themselves. */
     data class Folders(val path: String?) : Route

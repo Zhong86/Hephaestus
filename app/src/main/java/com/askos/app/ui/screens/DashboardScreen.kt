@@ -22,6 +22,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.Refresh
@@ -47,6 +48,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.askos.app.data.CategoryTotal
@@ -80,6 +82,7 @@ fun DashboardScreen(
     onOpenLargest: () -> Unit,
     onOpenFolders: () -> Unit,
     onOpenOldDownloads: () -> Unit,
+    onOpenDuplicates: () -> Unit,
 ) {
     Scaffold(
         topBar = {
@@ -131,6 +134,7 @@ fun DashboardScreen(
                         onOpenLargest = onOpenLargest,
                         onOpenFolders = onOpenFolders,
                         onOpenOldDownloads = onOpenOldDownloads,
+                        onOpenDuplicates = onOpenDuplicates,
                     )
                 }
             }
@@ -280,6 +284,7 @@ private fun InsightsCard(
     onOpenLargest: () -> Unit,
     onOpenFolders: () -> Unit,
     onOpenOldDownloads: () -> Unit,
+    onOpenDuplicates: () -> Unit,
 ) {
     val largestFile = result.largestFiles.firstOrNull()
     val biggestFolder = remember(result) {
@@ -308,6 +313,17 @@ private fun InsightsCard(
                     "${plural(oldDownloadsCount, "file")} older than $oldDownloadDays days · ${formatSize(oldDownloadsBytes)}"
                 },
                 onClick = onOpenOldDownloads,
+            )
+            val duplicates = result.duplicateGroups
+            InsightRow(
+                icon = Icons.Outlined.ContentCopy,
+                title = "Duplicates",
+                detail = if (duplicates.isEmpty()) {
+                    "No duplicate files found"
+                } else {
+                    "${plural(duplicates.size, "group")} · ${formatSize(duplicates.sumOf { it.extraBytes })} can be freed"
+                },
+                onClick = onOpenDuplicates,
             )
         }
     }
@@ -376,17 +392,36 @@ private fun ScanningState(progress: ScanProgress, onCancel: () -> Unit, modifier
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text("Scanning…", style = MaterialTheme.typography.headlineSmall)
-        Spacer(Modifier.height(20.dp))
-        LinearProgressIndicator(
-            modifier = Modifier.fillMaxWidth(),
-            color = MaterialTheme.colorScheme.primaryContainer,
-            trackColor = MaterialTheme.colorScheme.surfaceVariant,
+        val hashing = progress.phase == ScanProgress.Phase.CHECKING_DUPLICATES
+        Text(
+            if (hashing) "Checking for duplicates…" else "Scanning…",
+            style = MaterialTheme.typography.headlineSmall,
         )
+        Spacer(Modifier.height(20.dp))
+        if (hashing && progress.totalBytes > 0) {
+            LinearProgressIndicator(
+                progress = { (progress.doneBytes.toFloat() / progress.totalBytes).coerceIn(0f, 1f) },
+                modifier = Modifier.fillMaxWidth(),
+                color = MaterialTheme.colorScheme.primaryContainer,
+                trackColor = MaterialTheme.colorScheme.surfaceVariant,
+                drawStopIndicator = {},
+            )
+        } else {
+            LinearProgressIndicator(
+                modifier = Modifier.fillMaxWidth(),
+                color = MaterialTheme.colorScheme.primaryContainer,
+                trackColor = MaterialTheme.colorScheme.surfaceVariant,
+            )
+        }
         Spacer(Modifier.height(16.dp))
         Text(
-            "${progress.filesFound} files found",
+            if (hashing) {
+                "Comparing files of the same size · ${formatSize(progress.doneBytes)} of ${formatSize(progress.totalBytes)}"
+            } else {
+                "${progress.filesFound} files found"
+            },
             style = MaterialTheme.typography.titleMedium,
+            textAlign = TextAlign.Center,
         )
         Text(
             progress.currentFolder.substringAfter("/storage/emulated/0"),

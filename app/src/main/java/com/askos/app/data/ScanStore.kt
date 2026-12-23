@@ -30,6 +30,8 @@ class ScanStore(private val file: File) {
                 out.writeLong(f.size)
                 out.writeLong(f.modified)
                 out.writeByte(f.category.ordinal)
+                out.writeNullableUTF(f.partialHash)
+                out.writeNullableUTF(f.fullHash)
             }
         }
         temp.renameTo(file)
@@ -39,21 +41,31 @@ class ScanStore(private val file: File) {
         if (!file.exists()) return null
         return runCatching {
             DataInputStream(BufferedInputStream(file.inputStream())).use { input ->
-                if (input.readInt() != VERSION) return null
+                val version = input.readInt()
+                if (version !in 1..VERSION) return null
                 val finishedAt = input.readLong()
                 val volumes = List(input.readInt()) {
                     VolumeInfo(input.readUTF(), input.readUTF(), input.readLong(), input.readLong())
                 }
                 val categories = FileCategory.entries
                 val files = List(input.readInt()) {
-                    FileEntry(input.readUTF(), input.readLong(), input.readLong(), categories[input.readByte().toInt()])
+                    val entry = FileEntry(input.readUTF(), input.readLong(), input.readLong(), categories[input.readByte().toInt()])
+                    // Version 1 files were saved before duplicate hashes existed.
+                    if (version >= 2) entry.withHashes(input.readNullableUTF(), input.readNullableUTF()) else entry
                 }
                 ScanResult(finishedAt, volumes, files)
             }
         }.getOrNull()
     }
 
+    private fun DataOutputStream.writeNullableUTF(value: String?) {
+        writeBoolean(value != null)
+        if (value != null) writeUTF(value)
+    }
+
+    private fun DataInputStream.readNullableUTF(): String? = if (readBoolean()) readUTF() else null
+
     private companion object {
-        const val VERSION = 1
+        const val VERSION = 2
     }
 }

@@ -15,6 +15,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.askos.app.data.ScanState
 import com.askos.app.data.StoragePermission
 import com.askos.app.ui.screens.DashboardScreen
+import com.askos.app.ui.screens.DuplicatesScreen
 import com.askos.app.ui.screens.FileListScreen
 import com.askos.app.ui.screens.FoldersScreen
 import com.askos.app.ui.screens.PermissionScreen
@@ -62,6 +63,7 @@ fun AskosApp(viewModel: MainViewModel = viewModel()) {
                 onOpenLargest = { viewModel.navigate(Route.LargestFiles) },
                 onOpenFolders = { viewModel.navigate(Route.Folders(null)) },
                 onOpenOldDownloads = { viewModel.navigate(Route.OldDownloads) },
+                onOpenDuplicates = { viewModel.navigate(Route.Duplicates) },
             )
         } else when (route) {
             Route.LargestFiles -> FileListScreen(
@@ -86,6 +88,12 @@ fun AskosApp(viewModel: MainViewModel = viewModel()) {
                     onDelete = viewModel::delete,
                 )
             }
+
+            Route.Duplicates -> DuplicatesScreen(
+                groups = current.duplicateGroups,
+                onBack = viewModel::back,
+                onDelete = viewModel::delete,
+            )
 
             is Route.Category -> {
                 val files = remember(current) { current.filesOf(route.category) }
