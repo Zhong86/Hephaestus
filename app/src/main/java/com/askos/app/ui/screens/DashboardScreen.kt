@@ -22,6 +22,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.outlined.Compress
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.Folder
@@ -56,6 +57,8 @@ import com.askos.app.data.FileCategory
 import com.askos.app.data.ScanProgress
 import com.askos.app.data.ScanResult
 import com.askos.app.data.ThemeMode
+import com.askos.app.data.compress.CompressionItem
+import com.askos.app.data.compress.ItemStatus
 import com.askos.app.data.VolumeInfo
 import com.askos.app.ui.components.ThemeMenuButton
 import com.askos.app.ui.components.BarSegment
@@ -83,6 +86,9 @@ fun DashboardScreen(
     onOpenFolders: () -> Unit,
     onOpenOldDownloads: () -> Unit,
     onOpenDuplicates: () -> Unit,
+    compressionItems: List<CompressionItem>,
+    compressionRunning: Boolean,
+    onOpenCompression: () -> Unit,
 ) {
     Scaffold(
         topBar = {
@@ -122,6 +128,11 @@ fun DashboardScreen(
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
+                if (compressionRunning || compressionItems.isNotEmpty()) {
+                    item(key = "compression") {
+                        CompressionBanner(compressionItems, compressionRunning, onOpenCompression)
+                    }
+                }
                 items(result.volumes, key = { it.path }) { volume ->
                     VolumeCard(result, volume, onOpenCategory)
                 }
@@ -150,6 +161,51 @@ private fun SectionCard(modifier: Modifier = Modifier, content: @Composable () -
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) { content() }
+}
+
+@Composable
+private fun CompressionBanner(items: List<CompressionItem>, running: Boolean, onClick: () -> Unit) {
+    val done = items.count { it.status != ItemStatus.QUEUED }
+    Card(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+            contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+        ),
+    ) {
+        Row(Modifier.padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Outlined.Compress, contentDescription = null)
+            Spacer(Modifier.width(16.dp))
+            Column(Modifier.weight(1f)) {
+                Text(
+                    if (running) "Compressing $done of ${items.size}" else "Compressed copies ready to review",
+                    style = MaterialTheme.typography.titleSmall,
+                )
+                Text(
+                    if (running) {
+                        "Tap to see progress"
+                    } else {
+                        val ready = items.filter { it.worthKeeping }
+                        "${plural(ready.size, "copy", "copies")} · saves up to ${formatSize(ready.sumOf { it.savedBytes })}"
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                )
+                if (running) {
+                    Spacer(Modifier.height(8.dp))
+                    LinearProgressIndicator(
+                        progress = { if (items.isEmpty()) 0f else done.toFloat() / items.size },
+                        modifier = Modifier.fillMaxWidth(),
+                        color = MaterialTheme.colorScheme.onTertiaryContainer,
+                        trackColor = MaterialTheme.colorScheme.tertiaryContainer,
+                        drawStopIndicator = {},
+                    )
+                }
+            }
+            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null)
+        }
+    }
 }
 
 @Composable

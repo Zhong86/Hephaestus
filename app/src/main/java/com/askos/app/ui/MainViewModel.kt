@@ -2,7 +2,10 @@ package com.askos.app.ui
 
 import android.app.Application
 import android.os.Environment
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.askos.app.data.AppSettings
@@ -11,6 +14,10 @@ import com.askos.app.data.FileCategory
 import com.askos.app.data.FileEntry
 import com.askos.app.data.StorageRepository
 import com.askos.app.data.ThemeMode
+import com.askos.app.data.compress.ApplyOutcome
+import com.askos.app.data.compress.CompressionManager
+import com.askos.app.data.compress.CompressionPreset
+import com.askos.app.data.compress.ImagePlan
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -20,18 +27,29 @@ sealed interface Route {
     data object LargestFiles : Route
     data object OldDownloads : Route
     data object Duplicates : Route
+    data object CompressSetup : Route
+    /** Progress while a batch runs, then the review of its results. */
+    data object Compression : Route
     data class Category(val category: FileCategory) : Route
     /** [path] null lists the storage volumes themselves. */
     data class Folders(val path: String?) : Route
 }
 
 class MainViewModel(application: Application) : AndroidViewModel(application) {
-    private val repository = StorageRepository(application)
+    private val repository = StorageRepository.get(application)
     private val settings = AppSettings.get(application)
+    private val compression = CompressionManager.get(application)
 
     val result = repository.result
     val scanState = repository.scanState
     val themeMode = settings.themeMode
+    val compressionItems = compression.items
+    val compressionRunning = compression.running
+    val compressionPreset: CompressionPreset get() = compression.preset
+
+    /** Files picked for the compress setup screen. */
+    var compressSelection by mutableStateOf<List<FileEntry>>(emptyList())
+        private set
 
     val backStack = mutableStateListOf<Route>(Route.Dashboard)
     private var scanJob: Job? = null
@@ -63,6 +81,34 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun setThemeMode(mode: ThemeMode) = settings.setThemeMode(mode)
+
+    fun openCompressSetup(files: List<FileEntry>) {
+        compressSelection = files
+        navigate(Route.CompressSetup)
+    }
+
+    fun startCompression(plans: List<ImagePlan>, preset: CompressionPreset) {
+        if (!compression.start(plans, preset)) return
+        // Replace the setup screen so Back from progress returns to where the files were picked.
+        backStack.removeAt(backStack.lastIndex)
+        navigate(Route.Compression)
+    }
+
+    fun cancelCompression() = compression.cancel()
+
+    fun applyCompression(approved: Set<Long>, onDone: (ApplyOutcome) -> Unit) {
+        viewModelScope.launch {
+            val outcome = compression.apply(approved)
+            onDone(outcome)
+        }
+    }
+
+    fun discardCompression(onDone: () -> Unit) {
+        viewModelScope.launch {
+            compression.discard()
+            onDone()
+        }
+    }
 
     fun oldDownloadsCutoff(): Long =
         System.currentTimeMillis() - TimeUnit.DAYS.toMillis(OLD_DOWNLOAD_DAYS)

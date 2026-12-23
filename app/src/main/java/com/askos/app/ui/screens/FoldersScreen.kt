@@ -40,6 +40,7 @@ fun FoldersScreen(
     onOpen: (String) -> Unit,
     onBack: () -> Unit,
     onDelete: (List<FileEntry>, (DeleteOutcome) -> Unit) -> Unit,
+    onCompress: (List<FileEntry>) -> Unit,
 ) {
     val folders = remember(result, path) {
         if (path == null) {
@@ -60,6 +61,7 @@ fun FoldersScreen(
         showFolder = false,
         onBack = onBack,
         onDelete = onDelete,
+        onCompress = onCompress,
         header = {
             val largest = folders.maxOfOrNull { it.size } ?: 0L
             items(folders, key = { "dir:" + it.path }) { folder ->

@@ -1,6 +1,7 @@
 package com.askos.app.data
 
 import android.os.Build
+import com.askos.app.data.compress.CompressionManager
 import java.io.File
 import java.nio.file.Files
 import kotlinx.coroutines.currentCoroutineContext
@@ -38,6 +39,8 @@ class Scanner(private val onProgress: (ScanProgress) -> Unit) {
             currentCoroutineContext().ensureActive()
             val dir = pending.removeLast()
             if (isUnreadableAppData(dir.absolutePath, rootPath)) continue
+            // Askos's own staging folder holds copies awaiting review, not user files.
+            if (dir.absolutePath == "$rootPath/${CompressionManager.STAGING_DIR}") continue
             val children = dir.listFiles() ?: continue
             val canonicalDir = if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) dir.canonicalFile else null
             for (child in children) {

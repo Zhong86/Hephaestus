@@ -18,7 +18,7 @@ sealed interface ScanState {
 
 class DeleteOutcome(val deletedCount: Int, val freedBytes: Long, val failed: List<String>)
 
-class StorageRepository(context: Context) {
+class StorageRepository private constructor(context: Context) {
     private val appContext = context.applicationContext
     private val store = ScanStore(File(appContext.filesDir, "last_scan.bin"))
     private val mutex = Mutex()
@@ -76,5 +76,28 @@ class StorageRepository(context: Context) {
             }
             DeleteOutcome(deleted.size, freed, failed)
         }
+    }
+
+    /** Swaps files in the saved scan, e.g. originals replaced by compressed copies. */
+    suspend fun replaceFiles(removed: Set<String>, added: List<FileEntry>) = withContext(Dispatchers.IO) {
+        mutex.withLock {
+            val current = _result.value ?: return@withLock
+            val updated = ScanResult(
+                current.finishedAt,
+                Volumes.list(appContext),
+                current.files.filterNot { it.path in removed } + added,
+            )
+            store.save(updated)
+            _result.value = updated
+        }
+    }
+
+    companion object {
+        @Volatile private var instance: StorageRepository? = null
+
+        fun get(context: Context): StorageRepository =
+            instance ?: synchronized(this) {
+                instance ?: StorageRepository(context.applicationContext).also { instance = it }
+            }
     }
 }

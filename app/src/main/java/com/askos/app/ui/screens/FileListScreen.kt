@@ -12,6 +12,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.outlined.Compress
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.SelectAll
 import androidx.compose.material3.AlertDialog
@@ -37,6 +38,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.askos.app.data.DeleteOutcome
 import com.askos.app.data.FileEntry
+import com.askos.app.data.compress.ImageCompressor
 import com.askos.app.ui.components.DeleteDialog
 import com.askos.app.ui.components.FileRow
 import com.askos.app.ui.components.formatSize
@@ -64,6 +66,7 @@ fun FileListScreen(
     selectAll: () -> Set<String> = { files.mapTo(HashSet()) { it.path } },
     deleteBlocker: (List<FileEntry>) -> String? = { null },
     actions: @Composable RowScope.(select: (Set<String>) -> Unit) -> Unit = {},
+    onCompress: ((List<FileEntry>) -> Unit)? = null,
 ) {
     var selected by remember { mutableStateOf(setOf<String>()) }
     // Drop selections for files that no longer exist (e.g. after a delete).
@@ -108,6 +111,11 @@ fun FileListScreen(
                         }
                     },
                     actions = {
+                        if (onCompress != null && selectedFiles.any(ImageCompressor::isSupported)) {
+                            IconButton(onClick = { onCompress(selectedFiles) }) {
+                                Icon(Icons.Outlined.Compress, contentDescription = "Compress selected")
+                            }
+                        }
                         IconButton(onClick = { selected = selectAll() }) {
                             Icon(Icons.Outlined.SelectAll, contentDescription = "Select all")
                         }

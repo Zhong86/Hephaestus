@@ -2,7 +2,7 @@
 
 A personal Android app that scans the whole device storage, summarises what's using space, and compresses media to free it up. Fully offline, single user, sideloaded (not on the Play Store).
 
-Status: **M1–M3 built** (scan, dashboard, saved scan, largest files, biggest folders, old downloads, duplicates, direct delete), plus the knight-art palette with an in-app light/dark switch. Tested on an Android 7 emulator; not yet tested on Android 11+. Compression (M4+) is next.
+Status: **M1–M4 built** (scan, dashboard, saved scan, largest files, biggest folders, old downloads, duplicates, direct delete, image compression with review). Knight-art palette with an in-app light/dark switch. Tested on an Android 7 emulator; not yet tested on Android 11+. Video compression (M5) is next.
 
 ---
 
@@ -48,7 +48,7 @@ Status: **M1–M3 built** (scan, dashboard, saved scan, largest files, biggest f
 | UI | Jetpack Compose + Material 3 |
 | Min / target SDK | minSdk **24** (Android 7.0), target latest; primary test device Android 13 |
 | Architecture | Single module, MVVM (ViewModel + StateFlow), Coroutines |
-| Persistence | Scan cache: a compact binary file (`ScanStore`), no database needed. Room comes in with compression jobs (M4) |
+| Persistence | Scan cache: a compact binary file (`ScanStore`). Compression batch: a small JSON file (`CompressionStore`). No database needed |
 | Navigation | A small back stack in `MainViewModel` (no navigation library) |
 | Video | AndroidX Media3 **Transformer** (uses the phone's hardware encoders, no FFmpeg) |
 | Images | `BitmapFactory` / `Bitmap.compress` + AndroidX `ExifInterface` |
@@ -184,6 +184,17 @@ Exact numbers are a starting point and will be tuned on real files.
 - **Video:** `(target video bitrate + audio bitrate) × duration` from `MediaMetadataRetriever` → estimated size vs current size.
 - **Images:** bits-per-pixel heuristic for the chosen quality × output pixel count. Refined after the first few images in a batch actually finish.
 - Shown per file and as a batch total before you hit Start.
+
+### As built (M4, images)
+- Supported input: JPG, PNG, WebP, BMP. HEIC/HEIF and GIF are skipped (HEIC is already compact).
+- Opaque images → JPEG (WebP stays WebP). Transparent PNGs stay PNG and are only shrunk by resizing, so they're skipped under Light.
+- A file is skipped as "Already small" unless the estimate is at least 10% smaller.
+- Start from any file list: select files → **Compress** icon in the selection bar.
+- Copies go to a hidden `<volume>/.askos/pending/` folder (with `.nomedia`, excluded from scans), on the same storage as the originals so replacing is a fast rename.
+- Review: per-file keep toggle, Keep all / Keep none, tap a file to compare (Fit, or Zoom = same centre crop of both at full resolution). Copies that came out larger start un-kept. **Replace N** asks for confirmation; **Discard all** leaves every original untouched.
+- Replacing moves the copy in under a temporary name first, then deletes the original, then renames — the original is only removed once its replacement is in place.
+- Stop keeps finished copies for review and drops the rest. A batch waiting for review survives the app being closed (dashboard banner). Only one batch at a time.
+- Known limit: Android 7 storage refuses to change a file's modified time, so replaced files show today's date there; EXIF dates (what galleries use) are kept. To check on Android 11+.
 
 ### Flow
 1. **Select** files (from any list, or a category browser) → choose preset → see estimate → **Start**.

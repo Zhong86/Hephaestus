@@ -14,6 +14,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.askos.app.data.ScanState
 import com.askos.app.data.StoragePermission
+import com.askos.app.ui.screens.CompressSetupScreen
+import com.askos.app.ui.screens.CompressionScreen
 import com.askos.app.ui.screens.DashboardScreen
 import com.askos.app.ui.screens.DuplicatesScreen
 import com.askos.app.ui.screens.FileListScreen
@@ -37,6 +39,8 @@ fun AskosApp(viewModel: MainViewModel = viewModel()) {
     val result by viewModel.result.collectAsStateWithLifecycle()
     val scanState by viewModel.scanState.collectAsStateWithLifecycle()
     val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
+    val compressionItems by viewModel.compressionItems.collectAsStateWithLifecycle()
+    val compressionRunning by viewModel.compressionRunning.collectAsStateWithLifecycle()
     val route = viewModel.backStack.last()
 
     BackHandler(enabled = viewModel.backStack.size > 1) { viewModel.back() }
@@ -64,6 +68,9 @@ fun AskosApp(viewModel: MainViewModel = viewModel()) {
                 onOpenFolders = { viewModel.navigate(Route.Folders(null)) },
                 onOpenOldDownloads = { viewModel.navigate(Route.OldDownloads) },
                 onOpenDuplicates = { viewModel.navigate(Route.Duplicates) },
+                compressionItems = compressionItems,
+                compressionRunning = compressionRunning,
+                onOpenCompression = { viewModel.navigate(Route.Compression) },
             )
         } else when (route) {
             Route.LargestFiles -> FileListScreen(
@@ -73,6 +80,7 @@ fun AskosApp(viewModel: MainViewModel = viewModel()) {
                 emptyText = "No files found",
                 onBack = viewModel::back,
                 onDelete = viewModel::delete,
+                onCompress = viewModel::openCompressSetup,
             )
 
             Route.OldDownloads -> {
@@ -86,8 +94,30 @@ fun AskosApp(viewModel: MainViewModel = viewModel()) {
                     emptyText = "No downloads older than ${MainViewModel.OLD_DOWNLOAD_DAYS} days",
                     onBack = viewModel::back,
                     onDelete = viewModel::delete,
+                    onCompress = viewModel::openCompressSetup,
                 )
             }
+
+            Route.CompressSetup -> CompressSetupScreen(
+                files = viewModel.compressSelection,
+                batchPending = compressionRunning || compressionItems.isNotEmpty(),
+                onBack = viewModel::back,
+                onOpenBatch = {
+                    viewModel.back()
+                    viewModel.navigate(Route.Compression)
+                },
+                onStart = viewModel::startCompression,
+            )
+
+            Route.Compression -> CompressionScreen(
+                items = compressionItems,
+                running = compressionRunning,
+                preset = viewModel.compressionPreset,
+                onBack = viewModel::back,
+                onCancel = viewModel::cancelCompression,
+                onApply = viewModel::applyCompression,
+                onDiscard = viewModel::discardCompression,
+            )
 
             Route.Duplicates -> DuplicatesScreen(
                 groups = current.duplicateGroups,
@@ -104,6 +134,7 @@ fun AskosApp(viewModel: MainViewModel = viewModel()) {
                     emptyText = "No ${route.category.label.lowercase()} found",
                     onBack = viewModel::back,
                     onDelete = viewModel::delete,
+                    onCompress = viewModel::openCompressSetup,
                 )
             }
 
@@ -113,6 +144,7 @@ fun AskosApp(viewModel: MainViewModel = viewModel()) {
                 onOpen = { viewModel.navigate(Route.Folders(it)) },
                 onBack = viewModel::back,
                 onDelete = viewModel::delete,
+                onCompress = viewModel::openCompressSetup,
             )
 
             Route.Dashboard -> Unit
