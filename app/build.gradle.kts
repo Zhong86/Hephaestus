@@ -1,7 +1,29 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
 }
+
+// Release signing: CI passes the key through environment variables (from GitHub secrets);
+// locally it is read from a properties file kept outside the repo. Without either,
+// release builds are left unsigned.
+val releaseSigning: Properties? =
+    System.getenv("RELEASE_KEYSTORE_FILE")?.let { file ->
+        Properties().apply {
+            setProperty("storeFile", file)
+            setProperty("storePassword", System.getenv("RELEASE_STORE_PASSWORD"))
+            setProperty("keyAlias", System.getenv("RELEASE_KEY_ALIAS"))
+            setProperty("keyPassword", System.getenv("RELEASE_KEY_PASSWORD"))
+        }
+    } ?: File(System.getProperty("user.home"), ".android/askos-release/keystore.properties")
+        .takeIf { it.exists() }
+        ?.let { file -> Properties().apply { file.inputStream().use { load(it) } } }
+
+// Release versions come from the git tag (vMAJOR.MINOR.PATCH) in CI.
+val appVersionName: String = System.getenv("VERSION_NAME") ?: "0.4.0"
+val appVersionCode: Int = appVersionName.split('.').map { it.toInt() }
+    .let { (major, minor, patch) -> major * 10_000 + minor * 100 + patch }
 
 android {
     namespace = "com.askos.app"
@@ -13,13 +35,30 @@ android {
         applicationId = "com.askos.app"
         minSdk = 24
         targetSdk = 37
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = appVersionCode
+        versionName = appVersionName
+    }
+
+    signingConfigs {
+        releaseSigning?.let { props ->
+            create("release") {
+                storeFile = file(props.getProperty("storeFile"))
+                storePassword = props.getProperty("storePassword")
+                keyAlias = props.getProperty("keyAlias")
+                keyPassword = props.getProperty("keyPassword")
+            }
+        }
     }
 
     buildTypes {
         release {
             isMinifyEnabled = false
+            signingConfig = signingConfigs.findByName("release")
+        }
+        debug {
+            // Separate app ID so a debug build and the released app can be installed side by side.
+            applicationIdSuffix = ".debug"
+            versionNameSuffix = "-debug"
         }
     }
 
