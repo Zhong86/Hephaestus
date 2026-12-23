@@ -1,0 +1,163 @@
+package com.askos.app.ui.screens
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.SelectAll
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import com.askos.app.data.DeleteOutcome
+import com.askos.app.data.FileEntry
+import com.askos.app.ui.components.DeleteDialog
+import com.askos.app.ui.components.FileRow
+import com.askos.app.ui.components.formatSize
+import com.askos.app.ui.components.plural
+import kotlinx.coroutines.launch
+
+/**
+ * A list of files with multi-select and permanent delete. [header] adds rows
+ * above the files (used by the folder browser for subfolders).
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun FileListScreen(
+    title: String,
+    subtitle: String?,
+    files: List<FileEntry>,
+    emptyText: String,
+    onBack: () -> Unit,
+    onDelete: (List<FileEntry>, (DeleteOutcome) -> Unit) -> Unit,
+    showFolder: Boolean = true,
+    header: (LazyListScope.() -> Unit)? = null,
+) {
+    var selected by remember { mutableStateOf(setOf<String>()) }
+    // Drop selections for files that no longer exist (e.g. after a delete).
+    val selectedFiles = remember(files, selected) { files.filter { it.path in selected } }
+    val selectedBytes = selectedFiles.sumOf { it.size }
+    var confirming by remember { mutableStateOf(false) }
+    val snackbar = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+
+    Scaffold(
+        topBar = {
+            if (selectedFiles.isEmpty()) {
+                TopAppBar(
+                    title = {
+                        Column {
+                            Text(title)
+                            if (subtitle != null) {
+                                Text(
+                                    subtitle,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
+                    },
+                    navigationIcon = {
+                        IconButton(onClick = onBack) {
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        }
+                    },
+                )
+            } else {
+                TopAppBar(
+                    title = { Text("${selectedFiles.size} selected · ${formatSize(selectedBytes)}") },
+                    navigationIcon = {
+                        IconButton(onClick = { selected = emptySet() }) {
+                            Icon(Icons.Filled.Close, contentDescription = "Clear selection")
+                        }
+                    },
+                    actions = {
+                        IconButton(onClick = { selected = files.mapTo(HashSet()) { it.path } }) {
+                            Icon(Icons.Outlined.SelectAll, contentDescription = "Select all")
+                        }
+                        IconButton(onClick = { confirming = true }) {
+                            Icon(
+                                Icons.Outlined.Delete,
+                                contentDescription = "Delete selected",
+                                tint = MaterialTheme.colorScheme.error,
+                            )
+                        }
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                    ),
+                )
+            }
+        },
+        snackbarHost = { SnackbarHost(snackbar) },
+    ) { padding ->
+        if (files.isEmpty() && header == null) {
+            Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
+                Text(emptyText, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        } else {
+            LazyColumn(
+                modifier = Modifier.fillMaxSize().padding(padding),
+                contentPadding = PaddingValues(bottom = 24.dp),
+            ) {
+                header?.invoke(this)
+                items(files, key = { it.path }) { file ->
+                    FileRow(
+                        file = file,
+                        selected = file.path in selected,
+                        showFolder = showFolder,
+                        onToggle = {
+                            selected = if (file.path in selected) selected - file.path else selected + file.path
+                        },
+                    )
+                }
+            }
+        }
+    }
+
+    if (confirming) {
+        DeleteDialog(
+            count = selectedFiles.size,
+            bytes = selectedBytes,
+            onDismiss = { confirming = false },
+            onConfirm = {
+                confirming = false
+                onDelete(selectedFiles) { outcome ->
+                    selected = emptySet()
+                    scope.launch {
+                        snackbar.showSnackbar(
+                            if (outcome.failed.isEmpty()) {
+                                "Deleted ${plural(outcome.deletedCount, "file")}"
+                            } else {
+                                "Deleted ${outcome.deletedCount}, couldn't delete ${outcome.failed.size}"
+                            },
+                        )
+                    }
+                }
+            },
+        )
+    }
+}

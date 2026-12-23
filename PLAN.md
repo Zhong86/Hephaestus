@@ -2,7 +2,7 @@
 
 A personal Android app that scans the whole device storage, summarises what's using space, and compresses media to free it up. Fully offline, single user, sideloaded (not on the Play Store).
 
-Status: **planning** — nothing built yet.
+Status: **M1 and M2 built** (scan, dashboard, saved scan, largest files, biggest folders, old downloads, direct delete). Tested on an Android 7 emulator; not yet tested on Android 11+ or in dark mode. Duplicates (M3) and compression (M4+) are next.
 
 ---
 
@@ -48,7 +48,8 @@ Status: **planning** — nothing built yet.
 | UI | Jetpack Compose + Material 3 |
 | Min / target SDK | minSdk **24** (Android 7.0), target latest; primary test device Android 13 |
 | Architecture | Single module, MVVM (ViewModel + StateFlow), Coroutines |
-| Persistence | Room (scan cache, compression jobs) |
+| Persistence | Scan cache: a compact binary file (`ScanStore`), no database needed. Room comes in with compression jobs (M4) |
+| Navigation | A small back stack in `MainViewModel` (no navigation library) |
 | Video | AndroidX Media3 **Transformer** (uses the phone's hardware encoders, no FFmpeg) |
 | Images | `BitmapFactory` / `Bitmap.compress` + AndroidX `ExifInterface` |
 | Zip | `java.util.zip` |
@@ -132,7 +133,7 @@ Known limit: `Android/data` and `Android/obb` are unreadable on Android 11+ even
 2. **Walk** the file tree with `java.io.File` (fast, works with All files access and legacy permissions). Runs on `Dispatchers.IO` with live progress (files counted, current folder) and a Cancel button.
 3. **Categorise** each file by extension → MIME type → category.
 4. **Folder sizes** computed bottom-up during the walk.
-5. **Save** results to Room. On the next scan, files whose `path + size + modified time` are unchanged reuse their stored hash, so rescans are faster.
+5. **Save** results to `last_scan.bin` in app storage; folder sizes are rebuilt from the file list on load. (M3: files whose `path + size + modified time` are unchanged will reuse their stored hash, so rescans are faster.)
 
 ### Duplicates
 Cheap-to-expensive filtering so most files are never fully read:
