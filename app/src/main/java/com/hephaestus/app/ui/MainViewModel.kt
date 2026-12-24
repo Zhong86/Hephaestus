@@ -8,10 +8,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.hephaestus.app.data.AppList
 import com.hephaestus.app.data.AppSettings
 import com.hephaestus.app.data.DeleteOutcome
 import com.hephaestus.app.data.FileCategory
 import com.hephaestus.app.data.FileEntry
+import com.hephaestus.app.data.InstalledApps
 import com.hephaestus.app.data.StorageRepository
 import com.hephaestus.app.data.ThemeMode
 import com.hephaestus.app.data.compress.ApplyOutcome
@@ -20,6 +22,9 @@ import com.hephaestus.app.data.compress.CompressionPlan
 import com.hephaestus.app.data.compress.CompressionPreset
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
 sealed interface Route {
@@ -27,6 +32,7 @@ sealed interface Route {
     data object LargestFiles : Route
     data object OldDownloads : Route
     data object Duplicates : Route
+    data object Apps : Route
     data object CompressSetup : Route
     /** Progress while a batch runs, then the review of its results. */
     data object Compression : Route
@@ -47,6 +53,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val compressionRunning = compression.running
     val compressionProgress = compression.currentProgress
     val compressionPreset: CompressionPreset get() = compression.preset
+
+    private val _apps = MutableStateFlow<AppList?>(null)
+    /** Installed apps; null until first loaded. */
+    val apps: StateFlow<AppList?> = _apps.asStateFlow()
+    private var appsJob: Job? = null
 
     /** Files picked for the compress setup screen. */
     var compressSelection by mutableStateOf<List<FileEntry>>(emptyList())
@@ -79,6 +90,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun cancelScan() {
         scanJob?.cancel()
+    }
+
+    /** Called whenever the app comes to the front, e.g. after an uninstall or granting access. */
+    fun refreshApps() {
+        appsJob?.cancel()
+        appsJob = viewModelScope.launch { _apps.value = InstalledApps.load(getApplication()) }
     }
 
     fun setThemeMode(mode: ThemeMode) = settings.setThemeMode(mode)

@@ -15,6 +15,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.hephaestus.app.data.FileCategory
 import com.hephaestus.app.data.ScanState
 import com.hephaestus.app.data.StoragePermission
+import com.hephaestus.app.ui.screens.AppsScreen
 import com.hephaestus.app.ui.screens.CompressSetupScreen
 import com.hephaestus.app.ui.screens.CompressionScreen
 import com.hephaestus.app.ui.screens.DashboardScreen
@@ -43,6 +44,8 @@ fun HephaestusApp(viewModel: MainViewModel = viewModel()) {
     val compressionItems by viewModel.compressionItems.collectAsStateWithLifecycle()
     val compressionRunning by viewModel.compressionRunning.collectAsStateWithLifecycle()
     val compressionProgress by viewModel.compressionProgress.collectAsStateWithLifecycle()
+    val apps by viewModel.apps.collectAsStateWithLifecycle()
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.refreshApps() }
     val route = viewModel.backStack.last()
 
     BackHandler(enabled = viewModel.backStack.size > 1) { viewModel.back() }
@@ -70,6 +73,8 @@ fun HephaestusApp(viewModel: MainViewModel = viewModel()) {
                 onOpenFolders = { viewModel.navigate(Route.Folders(null)) },
                 onOpenOldDownloads = { viewModel.navigate(Route.OldDownloads) },
                 onOpenDuplicates = { viewModel.navigate(Route.Duplicates) },
+                apps = apps,
+                onOpenApps = { viewModel.navigate(Route.Apps) },
                 compressionItems = compressionItems,
                 compressionRunning = compressionRunning,
                 onOpenCompression = { viewModel.navigate(Route.Compression) },
@@ -99,6 +104,8 @@ fun HephaestusApp(viewModel: MainViewModel = viewModel()) {
                     onCompress = viewModel::openCompressSetup,
                 )
             }
+
+            Route.Apps -> AppsScreen(list = apps, onBack = viewModel::back)
 
             Route.CompressSetup -> CompressSetupScreen(
                 files = viewModel.compressSelection,

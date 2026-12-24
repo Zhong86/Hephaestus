@@ -22,6 +22,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.outlined.Apps
 import androidx.compose.material.icons.outlined.Compress
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.Download
@@ -53,6 +54,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.hephaestus.app.data.AppList
 import com.hephaestus.app.data.CategoryTotal
 import com.hephaestus.app.data.FileCategory
 import com.hephaestus.app.data.ScanProgress
@@ -87,6 +89,8 @@ fun DashboardScreen(
     onOpenFolders: () -> Unit,
     onOpenOldDownloads: () -> Unit,
     onOpenDuplicates: () -> Unit,
+    apps: AppList?,
+    onOpenApps: () -> Unit,
     compressionItems: List<CompressionItem>,
     compressionRunning: Boolean,
     onOpenCompression: () -> Unit,
@@ -147,6 +151,8 @@ fun DashboardScreen(
                         onOpenFolders = onOpenFolders,
                         onOpenOldDownloads = onOpenOldDownloads,
                         onOpenDuplicates = onOpenDuplicates,
+                        apps = apps,
+                        onOpenApps = onOpenApps,
                     )
                 }
             }
@@ -342,6 +348,8 @@ private fun InsightsCard(
     onOpenFolders: () -> Unit,
     onOpenOldDownloads: () -> Unit,
     onOpenDuplicates: () -> Unit,
+    apps: AppList?,
+    onOpenApps: () -> Unit,
 ) {
     val largestFile = result.largestFiles.firstOrNull()
     val biggestFolder = remember(result) {
@@ -387,6 +395,17 @@ private fun InsightsCard(
                     "${plural(duplicates.size, "group")} · ${formatSize(duplicates.sumOf { it.extraBytes })} can be freed"
                 },
                 onClick = onOpenDuplicates,
+            )
+            val userApps = apps?.userApps
+            InsightRow(
+                icon = Icons.Outlined.Apps,
+                title = "Apps",
+                detail = when {
+                    userApps == null -> "Checking installed apps…"
+                    !apps.hasUsageAccess -> "${plural(userApps.size, "app")} · turn on usage access for full sizes"
+                    else -> "${plural(userApps.size, "app")} · ${formatSize(userApps.sumOf { it.bytes })}"
+                },
+                onClick = onOpenApps,
             )
         }
     }

@@ -29,6 +29,10 @@ Status: **M1–M5 built** (scan, dashboard, saved scan, largest files, biggest f
 - Images and Videos have a search by name or date (`FileSearch`): every word must match the name or the file's modified date. Dates can be typed (`june 2024`, `15/06/2024`, `2024-06`) or picked as a range.
 - While searching, selecting, compressing and deleting only touch the files on screen.
 
+### Apps
+- Storage Insights has an Apps row; its screen lists installed apps with size, last use and an uninstall button (Android confirms each one). System apps are hidden by default and can't be uninstalled.
+- Needs "Usage access", switched on once in Settings, for last use and full sizes. Android 7 can only report installer sizes.
+
 ### Compression
 - Select **one or many** files (videos, images), choose a **preset** (Light / Balanced / Max).
 - Show **estimated savings** before starting.
