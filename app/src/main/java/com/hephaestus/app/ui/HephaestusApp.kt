@@ -12,6 +12,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.hephaestus.app.data.FileCategory
 import com.hephaestus.app.data.ScanState
 import com.hephaestus.app.data.StoragePermission
 import com.hephaestus.app.ui.screens.CompressSetupScreen
@@ -134,6 +135,7 @@ fun HephaestusApp(viewModel: MainViewModel = viewModel()) {
                     subtitle = "${plural(files.size, "file")} · ${formatSize(files.sumOf { it.size })}",
                     files = files,
                     emptyText = "No ${route.category.label.lowercase()} found",
+                    searchable = route.category == FileCategory.IMAGE || route.category == FileCategory.VIDEO,
                     onBack = viewModel::back,
                     onDelete = viewModel::delete,
                     onCompress = viewModel::openCompressSetup,

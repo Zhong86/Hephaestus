@@ -25,6 +25,10 @@ Status: **M1–M5 built** (scan, dashboard, saved scan, largest files, biggest f
 - Tap a photo or video in any file list to view it full screen (pinch or double-tap to zoom, playback controls for video); the checkbox selects. Files are read in place, never copied.
 - "Open in another app" passes a read-only link to the original (`FileProvider`).
 
+### Search
+- Images and Videos have a search by name or date (`FileSearch`): every word must match the name or the file's modified date. Dates can be typed (`june 2024`, `15/06/2024`, `2024-06`) or picked as a range.
+- While searching, selecting, compressing and deleting only touch the files on screen.
+
 ### Compression
 - Select **one or many** files (videos, images), choose a **preset** (Light / Balanced / Max).
 - Show **estimated savings** before starting.
