@@ -1,5 +1,6 @@
 package com.hephaestus.app.data.compress
 
+import com.hephaestus.app.data.FileCategory
 import java.io.File
 import org.json.JSONArray
 import org.json.JSONObject
@@ -19,6 +20,7 @@ data class CompressionItem(
     val error: String? = null,
 ) {
     val name: String get() = originalPath.substringAfterLast('/')
+    val category: FileCategory get() = FileCategory.of(name)
     val savedBytes: Long get() = originalSize - copySize
     /** A copy that isn't smaller is flagged and starts out rejected. */
     val worthKeeping: Boolean get() = status == ItemStatus.DONE && copySize < originalSize

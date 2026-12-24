@@ -1,5 +1,6 @@
 package com.hephaestus.app.data.compress
 
+import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.os.Build
@@ -9,22 +10,21 @@ import com.hephaestus.app.data.FileEntry
 import java.io.File
 import java.io.RandomAccessFile
 
-enum class CompressionPreset(val label: String, val description: String, val maxEdge: Int?, val quality: Int) {
-    LIGHT("Light", "Full resolution, high quality", null, 85),
-    BALANCED("Balanced", "Up to 3000 px, good quality", 3000, 80),
-    MAX("Max", "Up to 2000 px, smallest files", 2000, 70),
-}
-
-/** What compressing one image would do; [skipReason] set means it won't be compressed. */
 class ImagePlan(
-    val file: FileEntry,
+    override val file: FileEntry,
+    private val preset: CompressionPreset,
     val outWidth: Int,
     val outHeight: Int,
-    val format: Bitmap.CompressFormat?,
-    val extension: String,
-    val estimatedBytes: Long,
-    val skipReason: String?,
-)
+    val format: Bitmap.CompressFormat,
+    override val extension: String,
+    override val estimatedBytes: Long,
+) : CompressionPlan {
+    override val skipReason: String? = null
+    override val summary = "$outWidth × $outHeight · ${extension.uppercase()}"
+
+    override suspend fun compress(context: Context, dest: File, onProgress: (Float) -> Unit) =
+        ImageCompressor.compress(this, preset, dest)
+}
 
 /**
  * Re-encodes photos. Opaque images become JPEG (WebP stays WebP); images with
@@ -37,17 +37,16 @@ object ImageCompressor {
     fun isSupported(file: FileEntry): Boolean =
         file.category == FileCategory.IMAGE && file.name.substringAfterLast('.', "").lowercase() in supported
 
-    fun plan(file: FileEntry, preset: CompressionPreset): ImagePlan {
+    fun plan(file: FileEntry, preset: CompressionPreset): CompressionPlan {
         val ext = file.name.substringAfterLast('.', "").lowercase()
-        fun skip(reason: String) = ImagePlan(file, 0, 0, null, ext, file.size, reason)
-        if (ext !in supported) return skip("Format not supported")
+        fun skip(reason: String) = SkippedPlan(file, reason)
 
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeFile(file.path, bounds)
         val (width, height) = bounds.outWidth to bounds.outHeight
         if (width <= 0 || height <= 0) return skip("Can't read this image")
 
-        val scale = preset.maxEdge?.let { minOf(1f, it.toFloat() / maxOf(width, height)) } ?: 1f
+        val scale = preset.maxImageEdge?.let { minOf(1f, it.toFloat() / maxOf(width, height)) } ?: 1f
         val outWidth = maxOf(1, (width * scale).toInt())
         val outHeight = maxOf(1, (height * scale).toInt())
         val outPixels = outWidth.toLong() * outHeight
@@ -59,17 +58,16 @@ object ImageCompressor {
                 // Lossless: only resizing helps, roughly in proportion to pixel count.
                 Triple(Bitmap.CompressFormat.PNG, "png", (file.size * scale * scale).toLong())
             ext == "webp" ->
-                Triple(webpFormat(), "webp", (outPixels * bitsPerPixel(preset.quality) * WEBP_FACTOR / 8).toLong())
+                Triple(webpFormat(), "webp", (outPixels * bitsPerPixel(preset.imageQuality) * WEBP_FACTOR / 8).toLong())
             else ->
-                Triple(Bitmap.CompressFormat.JPEG, "jpg", (outPixels * bitsPerPixel(preset.quality) / 8).toLong())
+                Triple(Bitmap.CompressFormat.JPEG, "jpg", (outPixels * bitsPerPixel(preset.imageQuality) / 8).toLong())
         }
-        if (estimate > file.size * WORTH_IT) return ImagePlan(file, outWidth, outHeight, null, outExt, file.size, "Already small")
-        return ImagePlan(file, outWidth, outHeight, format, outExt, estimate, null)
+        if (estimate > file.size * Compressors.WORTH_IT) return skip("Already small")
+        return ImagePlan(file, preset, outWidth, outHeight, format, outExt, estimate)
     }
 
     /** Writes the compressed copy to [dest]. Throws on failure. */
     fun compress(plan: ImagePlan, preset: CompressionPreset, dest: File) {
-        val format = checkNotNull(plan.format) { "Nothing to compress" }
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeFile(plan.file.path, bounds)
 
@@ -85,7 +83,7 @@ object ImageCompressor {
         }
         try {
             dest.outputStream().buffered().use { out ->
-                check(bitmap.compress(format, preset.quality, out)) { "Couldn't encode image" }
+                check(bitmap.compress(plan.format, preset.imageQuality, out)) { "Couldn't encode image" }
             }
         } finally {
             bitmap.recycle()
@@ -125,8 +123,6 @@ object ImageCompressor {
     }
 
     private const val WEBP_FACTOR = 0.7
-    /** Don't bother unless the copy is expected to be at least 10% smaller. */
-    private const val WORTH_IT = 0.9
 
     private val EXIF_TAGS = listOf(
         ExifInterface.TAG_ORIENTATION,

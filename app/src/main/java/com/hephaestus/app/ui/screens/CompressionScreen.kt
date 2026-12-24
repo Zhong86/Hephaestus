@@ -60,6 +60,7 @@ import com.hephaestus.app.ui.components.plural
 fun CompressionScreen(
     items: List<CompressionItem>,
     running: Boolean,
+    currentProgress: Float,
     preset: CompressionPreset,
     onBack: () -> Unit,
     onCancel: () -> Unit,
@@ -88,7 +89,7 @@ fun CompressionScreen(
         },
     ) { padding ->
         if (running) {
-            Progress(items, onCancel, Modifier.padding(padding))
+            Progress(items, currentProgress, onCancel, Modifier.padding(padding))
         } else {
             Review(items, onApply, onDiscard, onBack, Modifier.padding(padding))
         }
@@ -96,7 +97,7 @@ fun CompressionScreen(
 }
 
 @Composable
-private fun Progress(items: List<CompressionItem>, onCancel: () -> Unit, modifier: Modifier) {
+private fun Progress(items: List<CompressionItem>, currentProgress: Float, onCancel: () -> Unit, modifier: Modifier) {
     val done = items.count { it.status != ItemStatus.QUEUED }
     val saved = items.filter { it.status == ItemStatus.DONE }.sumOf { it.savedBytes }
     val current = items.firstOrNull { it.status == ItemStatus.QUEUED }
@@ -109,7 +110,7 @@ private fun Progress(items: List<CompressionItem>, onCancel: () -> Unit, modifie
         Text("$done of ${items.size}", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold)
         Spacer(Modifier.height(16.dp))
         LinearProgressIndicator(
-            progress = { if (items.isEmpty()) 0f else done.toFloat() / items.size },
+            progress = { if (items.isEmpty()) 0f else (done + if (current != null) currentProgress else 0f) / items.size },
             modifier = Modifier.fillMaxWidth(),
             color = MaterialTheme.colorScheme.primaryContainer,
             trackColor = MaterialTheme.colorScheme.surfaceVariant,
@@ -117,7 +118,7 @@ private fun Progress(items: List<CompressionItem>, onCancel: () -> Unit, modifie
         )
         Spacer(Modifier.height(12.dp))
         Text(
-            current?.name.orEmpty(),
+            current?.let { if (it.category == FileCategory.VIDEO) "${it.name} · ${(currentProgress * 100).toInt()}%" else it.name }.orEmpty(),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1,
@@ -293,7 +294,7 @@ private fun ReviewRow(item: CompressionItem, approved: Boolean, onToggle: () -> 
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (done) {
-            CategoryIcon(FileCategory.IMAGE)
+            CategoryIcon(item.category)
         } else {
             Icon(Icons.Outlined.ErrorOutline, contentDescription = "Failed", tint = MaterialTheme.colorScheme.error)
         }

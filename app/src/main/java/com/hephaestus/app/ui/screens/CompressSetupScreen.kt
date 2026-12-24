@@ -49,10 +49,11 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.hephaestus.app.data.FileCategory
 import com.hephaestus.app.data.FileEntry
+import com.hephaestus.app.data.compress.CompressionPlan
 import com.hephaestus.app.data.compress.CompressionPreset
-import com.hephaestus.app.data.compress.ImageCompressor
-import com.hephaestus.app.data.compress.ImagePlan
+import com.hephaestus.app.data.compress.Compressors
 import com.hephaestus.app.ui.components.CategoryIcon
 import com.hephaestus.app.ui.components.formatSize
 import com.hephaestus.app.ui.components.plural
@@ -67,21 +68,22 @@ fun CompressSetupScreen(
     batchPending: Boolean,
     onBack: () -> Unit,
     onOpenBatch: () -> Unit,
-    onStart: (List<ImagePlan>, CompressionPreset) -> Unit,
+    onStart: (List<CompressionPlan>, CompressionPreset) -> Unit,
 ) {
     var preset by rememberSaveable { mutableStateOf(CompressionPreset.BALANCED) }
-    // Reading image sizes touches every file, so plan off the main thread.
-    val plans by produceState<List<ImagePlan>?>(null, files, preset) {
+    // Reading sizes and bitrates touches every file, so plan off the main thread.
+    val plans by produceState<List<CompressionPlan>?>(null, files, preset) {
         value = null
         value = withContext(Dispatchers.IO) {
-            files.map { file ->
-                if (ImageCompressor.isSupported(file)) {
-                    ImageCompressor.plan(file, preset)
-                } else {
-                    ImagePlan(file, 0, 0, null, "", file.size, "Not a supported image")
-                }
-            }
+            files.map { Compressors.plan(it, preset) }
         }
+    }
+    val hasImages = files.any { it.category == FileCategory.IMAGE }
+    val hasVideos = files.any { it.category == FileCategory.VIDEO }
+    fun descriptions(option: CompressionPreset): List<String> = when {
+        hasImages && hasVideos -> listOf("Photos: ${option.imageDescription}", "Videos: ${option.videoDescription}")
+        hasVideos -> listOf(option.videoDescription)
+        else -> listOf(option.imageDescription)
     }
     val eligible = plans.orEmpty().filter { it.skipReason == null }
     val notificationLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
@@ -125,7 +127,7 @@ fun CompressSetupScreen(
                                 }
                             },
                         ) {
-                            Text(if (eligible.isEmpty()) "Nothing to compress" else "Compress ${plural(eligible.size, "image")}")
+                            Text(if (eligible.isEmpty()) "Nothing to compress" else "Compress ${plural(eligible.size, "file")}")
                         }
                     }
                 }
@@ -138,7 +140,7 @@ fun CompressSetupScreen(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             items(CompressionPreset.entries, key = { "preset:" + it.name }) { option ->
-                PresetOption(option, selected = option == preset) { preset = option }
+                PresetOption(option, descriptions(option), selected = option == preset) { preset = option }
             }
             item(key = "summary") {
                 Summary(plans, eligible)
@@ -151,7 +153,7 @@ fun CompressSetupScreen(
 }
 
 @Composable
-private fun PresetOption(preset: CompressionPreset, selected: Boolean, onSelect: () -> Unit) {
+private fun PresetOption(preset: CompressionPreset, descriptions: List<String>, selected: Boolean, onSelect: () -> Unit) {
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -175,14 +177,14 @@ private fun PresetOption(preset: CompressionPreset, selected: Boolean, onSelect:
             RadioButton(selected = selected, onClick = null, modifier = Modifier.padding(horizontal = 8.dp))
             Column {
                 Text(preset.label, style = MaterialTheme.typography.titleMedium)
-                Text(preset.description, style = MaterialTheme.typography.bodySmall)
+                descriptions.forEach { Text(it, style = MaterialTheme.typography.bodySmall) }
             }
         }
     }
 }
 
 @Composable
-private fun Summary(plans: List<ImagePlan>?, eligible: List<ImagePlan>) {
+private fun Summary(plans: List<CompressionPlan>?, eligible: List<CompressionPlan>) {
     Column(Modifier.fillMaxWidth().padding(vertical = 12.dp)) {
         if (plans == null) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -224,14 +226,14 @@ private fun Summary(plans: List<ImagePlan>?, eligible: List<ImagePlan>) {
 }
 
 @Composable
-private fun PlanRow(plan: ImagePlan) {
+private fun PlanRow(plan: CompressionPlan) {
     Row(Modifier.fillMaxWidth().heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
         CategoryIcon(plan.file.category, size = 36.dp)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(plan.file.name, maxLines = 1, overflow = TextOverflow.MiddleEllipsis)
             Text(
-                plan.skipReason ?: "${plan.outWidth} × ${plan.outHeight} · ${plan.extension.uppercase()}",
+                plan.skipReason ?: plan.summary,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

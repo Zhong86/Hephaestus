@@ -16,8 +16,8 @@ import com.hephaestus.app.data.StorageRepository
 import com.hephaestus.app.data.ThemeMode
 import com.hephaestus.app.data.compress.ApplyOutcome
 import com.hephaestus.app.data.compress.CompressionManager
+import com.hephaestus.app.data.compress.CompressionPlan
 import com.hephaestus.app.data.compress.CompressionPreset
-import com.hephaestus.app.data.compress.ImagePlan
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -45,6 +45,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val themeMode = settings.themeMode
     val compressionItems = compression.items
     val compressionRunning = compression.running
+    val compressionProgress = compression.currentProgress
     val compressionPreset: CompressionPreset get() = compression.preset
 
     /** Files picked for the compress setup screen. */
@@ -87,7 +88,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         navigate(Route.CompressSetup)
     }
 
-    fun startCompression(plans: List<ImagePlan>, preset: CompressionPreset) {
+    fun startCompression(plans: List<CompressionPlan>, preset: CompressionPreset) {
         if (!compression.start(plans, preset)) return
         // Replace the setup screen so Back from progress returns to where the files were picked.
         backStack.removeAt(backStack.lastIndex)

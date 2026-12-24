@@ -9,6 +9,7 @@ import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
+import android.os.PowerManager
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.ServiceCompat
@@ -27,6 +28,7 @@ import kotlinx.coroutines.launch
  */
 class CompressionService : Service() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+    private var wakeLock: PowerManager.WakeLock? = null
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -38,6 +40,12 @@ class CompressionService : Service() {
             progressNotification(0, 0, null),
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC else 0,
         )
+        // Keep the CPU on with the screen off; long videos can take a while.
+        if (wakeLock == null) {
+            wakeLock = getSystemService(PowerManager::class.java)
+                .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "hephaestus:compression")
+                .apply { acquire(MAX_RUN_MS) }
+        }
         val manager = CompressionManager.get(this)
         scope.launch {
             combine(manager.items, manager.running) { items, running -> items to running }.collect { (items, running) ->
@@ -55,7 +63,14 @@ class CompressionService : Service() {
         return START_NOT_STICKY
     }
 
+    /** Android 15+ limits how long this kind of service may run; keep what's finished. */
+    override fun onTimeout(startId: Int, fgsType: Int) {
+        CompressionManager.get(this).cancel()
+        stopSelf()
+    }
+
     override fun onDestroy() {
+        wakeLock?.takeIf { it.isHeld }?.release()
         scope.cancel()
         super.onDestroy()
     }
@@ -96,6 +111,7 @@ class CompressionService : Service() {
         private const val CHANNEL_ID = "compression"
         private const val PROGRESS_ID = 1
         private const val DONE_ID = 2
+        private const val MAX_RUN_MS = 6 * 60 * 60 * 1000L
 
         private fun createChannel(context: Context) {
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return

@@ -38,7 +38,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.hephaestus.app.data.DeleteOutcome
 import com.hephaestus.app.data.FileEntry
-import com.hephaestus.app.data.compress.ImageCompressor
+import com.hephaestus.app.data.compress.Compressors
 import com.hephaestus.app.ui.components.DeleteDialog
 import com.hephaestus.app.ui.components.FileRow
 import com.hephaestus.app.ui.components.formatSize
@@ -111,7 +111,7 @@ fun FileListScreen(
                         }
                     },
                     actions = {
-                        if (onCompress != null && selectedFiles.any(ImageCompressor::isSupported)) {
+                        if (onCompress != null && selectedFiles.any(Compressors::isSupported)) {
                             IconButton(onClick = { onCompress(selectedFiles) }) {
                                 Icon(Icons.Outlined.Compress, contentDescription = "Compress selected")
                             }

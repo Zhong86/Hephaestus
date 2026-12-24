@@ -43,6 +43,10 @@ class CompressionManager private constructor(context: Context) {
     private val _running = MutableStateFlow(false)
     val running: StateFlow<Boolean> = _running.asStateFlow()
 
+    private val _currentProgress = MutableStateFlow(0f)
+    /** How far along the file being compressed is, from 0 to 1. Stays at 0 for images. */
+    val currentProgress: StateFlow<Float> = _currentProgress.asStateFlow()
+
     var preset: CompressionPreset = CompressionPreset.BALANCED
         private set
 
@@ -57,7 +61,7 @@ class CompressionManager private constructor(context: Context) {
     }
 
     /** Starts compressing; returns false if a batch is already running or waiting for review. */
-    fun start(plans: List<ImagePlan>, preset: CompressionPreset): Boolean {
+    fun start(plans: List<CompressionPlan>, preset: CompressionPreset): Boolean {
         if (_running.value || _items.value.isNotEmpty()) return false
         val now = System.currentTimeMillis()
         val items = plans.filter { it.skipReason == null }.mapIndexed { index, plan ->
@@ -84,17 +88,19 @@ class CompressionManager private constructor(context: Context) {
             try {
                 for (item in items) {
                     ensureActive()
+                    _currentProgress.value = 0f
                     val copy = File(item.copyPath)
                     val updated = try {
                         copy.parentFile?.mkdirs()
-                        ImageCompressor.compress(plansByPath.getValue(item.originalPath), preset, copy)
+                        check(copy.parentFile!!.usableSpace > item.estimatedBytes * 5 / 4) { "Not enough free space" }
+                        plansByPath.getValue(item.originalPath).compress(appContext, copy) { _currentProgress.value = it }
                         item.copy(status = ItemStatus.DONE, copySize = copy.length())
                     } catch (e: CancellationException) {
                         copy.delete()
                         throw e
                     } catch (e: OutOfMemoryError) {
                         copy.delete()
-                        item.copy(status = ItemStatus.FAILED, error = "Image too large to process")
+                        item.copy(status = ItemStatus.FAILED, error = "Too large to process")
                     } catch (e: Exception) {
                         copy.delete()
                         item.copy(status = ItemStatus.FAILED, error = e.message ?: "Couldn't compress")
@@ -171,6 +177,7 @@ class CompressionManager private constructor(context: Context) {
         val original = File(item.originalPath)
         val copy = File(item.copyPath)
         check(copy.exists()) { "Copy is missing" }
+        check(original.length() == item.originalSize) { "Original changed since it was compressed" }
         val dir = checkNotNull(original.parentFile)
         val ext = copy.extension
         val temp = File(dir, ".hephaestus-${item.id}.$ext")
@@ -190,7 +197,7 @@ class CompressionManager private constructor(context: Context) {
             temp.delete()
         }
         target.setLastModified(item.originalModified)
-        return FileEntry(target.path, target.length(), item.originalModified, FileCategory.IMAGE)
+        return FileEntry(target.path, target.length(), item.originalModified, FileCategory.of(target.name))
     }
 
     private fun update(item: CompressionItem) {

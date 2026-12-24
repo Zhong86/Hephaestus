@@ -41,6 +41,7 @@ fun HephaestusApp(viewModel: MainViewModel = viewModel()) {
     val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
     val compressionItems by viewModel.compressionItems.collectAsStateWithLifecycle()
     val compressionRunning by viewModel.compressionRunning.collectAsStateWithLifecycle()
+    val compressionProgress by viewModel.compressionProgress.collectAsStateWithLifecycle()
     val route = viewModel.backStack.last()
 
     BackHandler(enabled = viewModel.backStack.size > 1) { viewModel.back() }
@@ -112,6 +113,7 @@ fun HephaestusApp(viewModel: MainViewModel = viewModel()) {
             Route.Compression -> CompressionScreen(
                 items = compressionItems,
                 running = compressionRunning,
+                currentProgress = compressionProgress,
                 preset = viewModel.compressionPreset,
                 onBack = viewModel::back,
                 onCancel = viewModel::cancelCompression,

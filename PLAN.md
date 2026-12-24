@@ -2,7 +2,7 @@
 
 A personal Android app that scans the whole device storage, summarises what's using space, and compresses media to free it up. Fully offline, single user, sideloaded (not on the Play Store).
 
-Status: **M1–M4 built** (scan, dashboard, saved scan, largest files, biggest folders, old downloads, duplicates, direct delete, image compression with review). Knight-art palette with an in-app light/dark switch. Tested on an Android 7 emulator; not yet tested on Android 11+. Video compression (M5) is next.
+Status: **M1–M5 built** (scan, dashboard, saved scan, largest files, biggest folders, old downloads, duplicates, direct delete, image and video compression with review). Knight-art palette with an in-app light/dark switch. Tested on an Android 7 emulator; hardware H.265 encoding, GPS on videos and Android 11+ still need a check on a real phone. Zip (M6) is next.
 
 ---
 
@@ -163,8 +163,8 @@ Note: Android doesn't reliably record "last opened" (most filesystems disable ac
 | Preset | Max resolution | Video bitrate | Audio |
 |---|---|---|---|
 | Light | keep original | ~70% of original | keep |
-| Balanced | 1080p | ~50% of original | AAC 128 kbps |
-| Max | 720p | ~30% of original | AAC 96 kbps |
+| Balanced | 1080p | ~50% of original | keep |
+| Max | 720p | ~30% of original | keep |
 
 Files already below the target bitrate are skipped and marked "already small".
 
@@ -184,6 +184,15 @@ Exact numbers are a starting point and will be tuned on real files.
 - **Video:** `(target video bitrate + audio bitrate) × duration` from `MediaMetadataRetriever` → estimated size vs current size.
 - **Images:** bits-per-pixel heuristic for the chosen quality × output pixel count. Refined after the first few images in a batch actually finish.
 - Shown per file and as a batch total before you hit Start.
+
+### As built (M5, videos)
+- Input: MP4, M4V, MOV, 3GP, MKV, WebM. Output: MP4 with the sound copied untouched.
+- H.265 only with a hardware encoder that supports the size; otherwise H.264.
+- Bitrate = the preset's share of the original, capped by output resolution (8 Mbps at 1080p for H.264, 40% less for H.265, 50% more above 40 fps), never below 300 kbps.
+- Skipped with a reason: unreadable, several audio tracks or subtitles (they would be lost), or already small (under 10% saving; under 20% at the minimum bitrate).
+- Every copy is checked before review: readable, same length, same sound. Replacing is refused if the original changed in the meantime.
+- Rotation, recording date and GPS are kept. The date is written into the MP4 header by `Mp4Dates`, since Android stamps new files with "now".
+- Compare: middle frame (Fit / Zoom) or Play, switching between original and copy at the same moment.
 
 ### As built (M4, images)
 - Supported input: JPG, PNG, WebP, BMP. HEIC/HEIF and GIF are skipped (HEIC is already compact).
