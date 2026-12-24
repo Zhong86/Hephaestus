@@ -26,6 +26,7 @@ import androidx.compose.material.icons.outlined.Compress
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.Folder
+import androidx.compose.material.icons.outlined.Insights
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Storage
 import androidx.compose.material.icons.outlined.Straighten
@@ -347,7 +348,13 @@ private fun InsightsCard(
         result.volumes.flatMap { result.subfolders(it.path) }.maxByOrNull { it.size }
     }
     SectionCard {
-        Column(Modifier.padding(vertical = 8.dp)) {
+        Column(Modifier.padding(top = 20.dp, bottom = 8.dp)) {
+            Row(Modifier.padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Outlined.Insights, contentDescription = null, tint = MaterialTheme.colorScheme.tertiary)
+                Spacer(Modifier.width(8.dp))
+                Text("Storage Insights", style = MaterialTheme.typography.titleMedium)
+            }
+            Spacer(Modifier.height(8.dp))
             InsightRow(
                 icon = Icons.Outlined.Straighten,
                 title = "Largest files",
