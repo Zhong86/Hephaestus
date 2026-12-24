@@ -30,6 +30,7 @@ import com.hephaestus.app.data.DuplicateGroup
 import com.hephaestus.app.data.FileEntry
 import com.hephaestus.app.ui.components.FileRow
 import com.hephaestus.app.ui.components.formatSize
+import com.hephaestus.app.ui.components.isViewable
 import com.hephaestus.app.ui.components.plural
 
 /** Groups of identical files. Helpers select every copy except the newest or oldest in each group. */
@@ -68,13 +69,18 @@ fun DuplicatesScreen(
                 onKeepOldest = { select(allBut { it.files.first() }) },
             )
         },
-        body = { selected, toggle ->
+        body = { selected, toggle, open ->
             groups.forEachIndexed { index, group ->
                 item(key = "group:${group.hash}:${group.size}") {
                     GroupHeader(group, everySelected = group.files.all { it.path in selected }, first = index == 0)
                 }
                 items(group.files, key = { it.path }) { file ->
-                    FileRow(file = file, selected = file.path in selected, onToggle = { toggle(file) })
+                    FileRow(
+                        file = file,
+                        selected = file.path in selected,
+                        onToggle = { toggle(file) },
+                        onOpen = if (file.isViewable) ({ open(file) }) else null,
+                    )
                 }
             }
         },

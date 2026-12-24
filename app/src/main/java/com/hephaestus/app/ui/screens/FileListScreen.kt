@@ -41,7 +41,9 @@ import com.hephaestus.app.data.FileEntry
 import com.hephaestus.app.data.compress.Compressors
 import com.hephaestus.app.ui.components.DeleteDialog
 import com.hephaestus.app.ui.components.FileRow
+import com.hephaestus.app.ui.components.MediaViewer
 import com.hephaestus.app.ui.components.formatSize
+import com.hephaestus.app.ui.components.isViewable
 import com.hephaestus.app.ui.components.plural
 import kotlinx.coroutines.launch
 
@@ -62,7 +64,7 @@ fun FileListScreen(
     onDelete: (List<FileEntry>, (DeleteOutcome) -> Unit) -> Unit,
     showFolder: Boolean = true,
     header: (LazyListScope.() -> Unit)? = null,
-    body: (LazyListScope.(selected: Set<String>, toggle: (FileEntry) -> Unit) -> Unit)? = null,
+    body: (LazyListScope.(selected: Set<String>, toggle: (FileEntry) -> Unit, open: (FileEntry) -> Unit) -> Unit)? = null,
     selectAll: () -> Set<String> = { files.mapTo(HashSet()) { it.path } },
     deleteBlocker: (List<FileEntry>) -> String? = { null },
     actions: @Composable RowScope.(select: (Set<String>) -> Unit) -> Unit = {},
@@ -72,6 +74,7 @@ fun FileListScreen(
     // Drop selections for files that no longer exist (e.g. after a delete).
     val selectedFiles = remember(files, selected) { files.filter { it.path in selected } }
     val selectedBytes = selectedFiles.sumOf { it.size }
+    var viewing by remember { mutableStateOf<FileEntry?>(null) }
     var confirming by remember { mutableStateOf(false) }
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
@@ -146,7 +149,7 @@ fun FileListScreen(
             ) {
                 header?.invoke(this)
                 if (body != null) {
-                    body(selected, toggle)
+                    body(selected, toggle) { viewing = it }
                 } else {
                     items(files, key = { it.path }) { file ->
                         FileRow(
@@ -154,12 +157,15 @@ fun FileListScreen(
                             selected = file.path in selected,
                             showFolder = showFolder,
                             onToggle = { toggle(file) },
+                            onOpen = if (file.isViewable) ({ viewing = file }) else null,
                         )
                     }
                 }
             }
         }
     }
+
+    viewing?.let { MediaViewer(it) { viewing = null } }
 
     val blocked = if (confirming) deleteBlocker(selectedFiles) else null
     if (blocked != null) {

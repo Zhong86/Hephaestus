@@ -21,6 +21,10 @@ Status: **M1–M5 built** (scan, dashboard, saved scan, largest files, biggest f
   - Old downloads (files in `Download/` older than **90 days**)
 - Files can be **deleted directly** from any list (permanent, with a confirmation dialog).
 
+### Viewing
+- Tap a photo or video in any file list to view it full screen (pinch or double-tap to zoom, playback controls for video); the checkbox selects. Files are read in place, never copied.
+- "Open in another app" passes a read-only link to the original (`FileProvider`).
+
 ### Compression
 - Select **one or many** files (videos, images), choose a **preset** (Light / Balanced / Max).
 - Show **estimated savings** before starting.

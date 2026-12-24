@@ -18,18 +18,23 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.hephaestus.app.data.FileEntry
 
+/** Tapping a photo or video opens it when [onOpen] is given; otherwise the whole row selects. */
 @Composable
 fun FileRow(
     file: FileEntry,
     selected: Boolean,
     onToggle: () -> Unit,
     showFolder: Boolean = true,
+    onOpen: (() -> Unit)? = null,
 ) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 64.dp)
-            .clickable(onClick = onToggle)
+            .clickable(
+                onClickLabel = if (onOpen != null) "View" else "Select",
+                onClick = onOpen ?: onToggle,
+            )
             .padding(start = 16.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),

@@ -181,11 +181,12 @@ private fun Preview(label: String, path: String, video: Boolean, zoom: Boolean) 
 private const val PREVIEW_EDGE = 1080
 private const val CROP_FRACTION = 0.2f
 
-private fun fitted(path: String): Bitmap? {
+/** Decodes an image upright, scaled down so its longer side is between [edge] and twice that. */
+internal fun fitted(path: String, edge: Int = PREVIEW_EDGE): Bitmap? {
     val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
     BitmapFactory.decodeFile(path, bounds)
     var sample = 1
-    while (maxOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= PREVIEW_EDGE) sample *= 2
+    while (maxOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= edge) sample *= 2
     val bitmap = BitmapFactory.decodeFile(path, BitmapFactory.Options().apply { inSampleSize = sample }) ?: return null
     return rotated(bitmap, path)
 }
