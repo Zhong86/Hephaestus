@@ -21,7 +21,7 @@ val releaseSigning: Properties? =
         ?.let { file -> Properties().apply { file.inputStream().use { load(it) } } }
 
 // Release versions come from the git tag (vMAJOR.MINOR.PATCH) in CI.
-val appVersionName: String = System.getenv("VERSION_NAME") ?: "0.6.0"
+val appVersionName: String = System.getenv("VERSION_NAME") ?: "0.7.0"
 val appVersionCode: Int = appVersionName.split('.').map { it.toInt() }
     .let { (major, minor, patch) -> major * 10_000 + minor * 100 + patch }
 
