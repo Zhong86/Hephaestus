@@ -137,12 +137,15 @@ fun HephaestusApp(viewModel: MainViewModel = viewModel()) {
 
             is Route.Category -> {
                 val files = remember(current) { current.filesOf(route.category) }
+                val media = route.category == FileCategory.IMAGE || route.category == FileCategory.VIDEO
                 FileListScreen(
                     title = route.category.label,
-                    subtitle = "${plural(files.size, "file")} · ${formatSize(files.sumOf { it.size })}",
+                    subtitle = "${plural(files.size, "file")} · ${formatSize(files.sumOf { it.size })}" +
+                        if (media && files.isNotEmpty()) " · hold to select" else "",
                     files = files,
                     emptyText = "No ${route.category.label.lowercase()} found",
-                    searchable = route.category == FileCategory.IMAGE || route.category == FileCategory.VIDEO,
+                    searchable = media,
+                    gallery = media,
                     onBack = viewModel::back,
                     onDelete = viewModel::delete,
                     onCompress = viewModel::openCompressSetup,

@@ -1,6 +1,7 @@
 package com.hephaestus.app.ui.screens
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -11,6 +12,9 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -48,6 +52,7 @@ import com.hephaestus.app.data.FileSearch
 import com.hephaestus.app.data.compress.Compressors
 import com.hephaestus.app.ui.components.DeleteDialog
 import com.hephaestus.app.ui.components.FileRow
+import com.hephaestus.app.ui.components.MediaTile
 import com.hephaestus.app.ui.components.MediaViewer
 import com.hephaestus.app.ui.components.SearchBar
 import com.hephaestus.app.ui.components.formatSize
@@ -63,7 +68,8 @@ import kotlinx.coroutines.withContext
  * plain file rows (used by the duplicates screen to group them); [selectAll] picks what
  * "Select all" selects, and [deleteBlocker] can refuse a selection with a reason.
  * [searchable] adds a search by name or date; selecting and deleting then only ever
- * touch the files on screen.
+ * touch the files on screen. [gallery] shows photos and videos as a grid of pictures
+ * instead of rows; it ignores [header] and [body].
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -82,6 +88,7 @@ fun FileListScreen(
     actions: @Composable RowScope.(select: (Set<String>) -> Unit) -> Unit = {},
     onCompress: ((List<FileEntry>) -> Unit)? = null,
     searchable: Boolean = false,
+    gallery: Boolean = false,
 ) {
     var searching by remember { mutableStateOf(false) }
     var query by remember { mutableStateOf("") }
@@ -102,6 +109,7 @@ fun FileListScreen(
     var selected by remember { mutableStateOf(setOf<String>()) }
     // Drop selections for files that are gone (e.g. after a delete) or hidden by the search.
     val selectedFiles = remember(shown, selected) { shown.filter { it.path in selected } }
+    BackHandler(enabled = selectedFiles.isNotEmpty()) { selected = emptySet() }
     val selectedBytes = selectedFiles.sumOf { it.size }
     var viewing by remember { mutableStateOf<FileEntry?>(null) }
     var confirming by remember { mutableStateOf(false) }
@@ -187,6 +195,24 @@ fun FileListScreen(
         if (shown.isEmpty() && header == null) {
             Box(area, contentAlignment = Alignment.Center) {
                 Text(if (filtering) "Nothing matches your search" else emptyText, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        } else if (gallery) {
+            LazyVerticalGrid(
+                columns = GridCells.Adaptive(110.dp),
+                modifier = area,
+                contentPadding = PaddingValues(bottom = 24.dp),
+                horizontalArrangement = Arrangement.spacedBy(2.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                items(shown, key = { it.path }) { file ->
+                    MediaTile(
+                        file = file,
+                        selected = file.path in selected,
+                        selecting = selectedFiles.isNotEmpty(),
+                        onToggle = { toggle(file) },
+                        onOpen = { viewing = file },
+                    )
+                }
             }
         } else {
             LazyColumn(

@@ -224,7 +224,7 @@ private fun videoFrame(path: String, zoom: Boolean): Bitmap? {
     }
 }
 
-private fun rotated(bitmap: Bitmap, path: String): Bitmap {
+internal fun rotated(bitmap: Bitmap, path: String): Bitmap {
     val degrees = runCatching { ExifInterface(path).rotationDegrees }.getOrDefault(0)
     if (degrees == 0) return bitmap
     val matrix = Matrix().apply { postRotate(degrees.toFloat()) }
